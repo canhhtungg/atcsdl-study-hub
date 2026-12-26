@@ -56,3 +56,59 @@ if (hasError) {
 }
 
 console.log('\n[PASS] Toàn bộ bài tự luận, vẽ sơ đồ System R và vẽ E-R/SQL đều kiểm chứng thành công (FAIL -> PASS).');
+
+import {
+  generateRandomSystemR,
+  generateRandomER,
+  generateRandomSDB,
+  generateRandomIntegrityLock,
+  generateRandomCellSuppression,
+  generateRandomOpenEssay
+} from '../js/random_generators.js';
+
+console.log('\n=== RANDOM EXAM GENERATORS STRESS TEST ===');
+for (let i = 0; i < 10; i++) {
+  const sr = generateRandomSystemR();
+  if (!gradeSystemRGraph(sr.initialEdges, sr.initialEdges).passed || !gradeSystemRGraph(sr.revokedEdges, sr.revokedEdges).passed) {
+    console.error('[FAIL] Random System R failed grading');
+    process.exit(1);
+  }
+  const sdb = generateRandomSDB();
+  if (!gradeEssayAnswer({ rubric: sdb.sqlRubric }, sdb.sampleSql).passed) {
+    console.error('[FAIL] Random SDB SQL failed grading');
+    process.exit(1);
+  }
+  const il = generateRandomIntegrityLock();
+  if (il.rows.length !== 4 || !il.keyForCell(0, 0)) {
+    console.error('[FAIL] Random Integrity Lock invalid');
+    process.exit(1);
+  }
+  const cell = generateRandomCellSuppression();
+  const flat = cell.grid.flatMap((r) => r.cells);
+  const pri = flat.filter((c) => c.expected === 'primary').length;
+  const sec = flat.filter((c) => c.expected === 'secondary').length;
+  if (pri !== 3 || sec !== 1) {
+    console.error(`[FAIL] Random Cell Suppression invalid counts: pri=${pri}, sec=${sec}`);
+    process.exit(1);
+  }
+}
+for (let i = 0; i < 3; i++) {
+  const er = generateRandomER();
+  if (
+    !gradeERDiagram(er.answerEntities, er.answerRelations, er.answerEntities, er.answerRelations).passed ||
+    !gradeEssayAnswer({ rubric: er.schemaRubric }, er.schemaSample).passed ||
+    !gradeEssayAnswer({ rubric: er.sqlRubric }, er.sqlSample).passed ||
+    !gradeEssayAnswer({ rubric: er.openRubric }, er.openSample).passed
+  ) {
+    console.error(`[FAIL] Random E-R failed grading: ${er.title}`);
+    process.exit(1);
+  }
+}
+for (let i = 0; i < 4; i++) {
+  const oe = generateRandomOpenEssay();
+  if (!gradeEssayAnswer(oe, oe.sampleAnswer).passed) {
+    console.error(`[FAIL] Random Open Essay failed grading: ${oe.title}`);
+    process.exit(1);
+  }
+}
+console.log('[PASS] Stress-test 10x System R, 3x E-R, 10x SDB, 10x Integrity Lock, 10x Giấu ô và 4x Tự luận mở đạt 100%.');

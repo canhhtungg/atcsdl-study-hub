@@ -4,7 +4,7 @@ export const PRACTICE_TABS = [
   { key: 'sdb', href: '#/practice/sdb', label: 'SDB Tracker & SQL' },
   { key: 'blp-il', href: '#/practice/blp-il', label: 'BLP & Integrity Lock' },
   { key: 'cell-tx', href: '#/practice/cell-tx', label: 'Giấu ô & Giao dịch' },
-  { key: 'essay', href: '#/practice/essay', label: 'Tự luận mở (Ch4, Ch6)' }
+  { key: 'essay', href: '#/practice/essay', label: 'Tự luận mở' }
 ];
 
 export function practiceTabsBarHtml(activeKey) {

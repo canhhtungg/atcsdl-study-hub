@@ -10,6 +10,7 @@ import { renderPracticeERSql } from './views/practice_er_sql.js';
 import { renderPracticeSDB } from './views/practice_sdb.js';
 import { renderPracticeBlpIl } from './views/practice_blp_il.js';
 import { renderPracticeCellTx } from './views/practice_cell_tx.js';
+import { generateRandomOpenEssay } from './random_generators.js';
 import { renderExamsView, cleanupExamsTimer } from './views/exams.js';
 import { renderReferenceView } from './views/reference.js';
 import { renderReviewView } from './views/review.js';
@@ -270,14 +271,15 @@ function route() {
     const openOnly = openIds.map((id) => all.find((l) => l.id === id)).filter(Boolean);
     mainEl.innerHTML = `
       <div class="page-header">
-        <h1 class="page-title">Thực hành — Tự luận mở (Ch4, Ch6 &amp; Lý thuyết)</h1>
-        <p class="page-subtitle">5 chuyên đề tự luận lý thuyết trọng tâm kèm sơ đồ mẫu · Các bài vẽ sơ đồ, SQL, ma trận &amp; giấu ô đã tách sang tab chuyên biệt</p>
+        <h1 class="page-title">Thực hành — Tự luận mở</h1>
+        <p class="page-subtitle">Các chuyên đề tự luận lý thuyết trọng tâm kèm sơ đồ mẫu &amp; tạo đề ngẫu nhiên · Các bài vẽ sơ đồ, SQL, ma trận &amp; giấu ô đã tách sang tab chuyên biệt</p>
       </div>
       ${practiceTabsBarHtml('essay')}
       <div id="practice-full-host"></div>
     `;
     renderPracticeWorkspace(mainEl.querySelector('#practice-full-host'), openOnly, {
-      initialLabId: params.get('lab')
+      initialLabId: params.get('lab'),
+      onGenerateRandom: generateRandomOpenEssay
     });
     window.scrollTo({ top: 0, behavior: 'instant' });
     return;

@@ -8,7 +8,7 @@ const PRACTICE_CARDS = [
   { href: '#/practice/sdb', tag: 'Câu 3 · SDB & SQL', title: 'SDB Tracker & Check SQL', desc: 'Kiểm chứng miền [k, N-k], tránh bẫy |T| < k và chấm chuỗi lệnh SQL COUNT / SUM ngay bên cạnh.' },
   { href: '#/practice/blp-il', tag: 'Câu 3 · Ma trận & Tem', title: 'BLP & Integrity Lock', desc: 'Chọn quyền R / W / R,W trên từng ô, nhập tem E_k theo Hàng hoặc Cột và chấm xanh/đỏ trực tiếp.' },
   { href: '#/practice/cell-tx', tag: 'Bảng tương tác & SQL', title: 'Giấu ô & Giao dịch', desc: 'Bấm trực tiếp trên bảng TONGLUONG chọn Giấu chính / Giấu bổ sung và luyện viết SQL Transaction.' },
-  { href: '#/practice/essay', tag: 'Câu 1 · Tự luận mở', title: 'Tự luận mở (Ch4, Ch6)', desc: 'Khung luyện tự luận Split-pane kéo dãn chấm rubric cho Mật mã Ch4, Database IDS Ch6 và Bẫy phòng thi.' }
+  { href: '#/practice/essay', tag: 'Câu 1 · Tự luận mở', title: 'Tự luận mở', desc: 'Khung luyện tự luận Split-pane kéo dãn chấm rubric kèm sơ đồ mẫu và tạo đề ngẫu nhiên.' }
 ];
 
 export function renderOverview(container) {

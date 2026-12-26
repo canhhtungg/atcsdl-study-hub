@@ -1,4 +1,5 @@
 import { SYSTEMR_EXERCISES, gradeSystemRGraph } from '../../data/practice_systemr.js';
+import { generateRandomSystemR } from '../random_generators.js';
 import { practiceTabsBarHtml } from './practice_nav.js';
 
 const STORAGE_PREFIX = 'atcsdl_sysr_v1_';
@@ -210,7 +211,8 @@ export function buildSystemRSvgMarkup(nodes, edges, options = {}) {
 }
 
 export function renderPracticeSystemR(container) {
-  let activeExId = SYSTEMR_EXERCISES[0].id;
+  const exercises = [...SYSTEMR_EXERCISES];
+  let activeExId = exercises[0].id;
   let stepMode = 'revoked';
   let connectFrom = null;
   let selectedEdgeId = null;
@@ -220,7 +222,7 @@ export function renderPracticeSystemR(container) {
   let canvasHeight = loadCanvasHeight();
 
   function getEx() {
-    return SYSTEMR_EXERCISES.find((e) => e.id === activeExId) || SYSTEMR_EXERCISES[0];
+    return exercises.find((e) => e.id === activeExId) || exercises[0];
   }
 
   function stateKey(exId = activeExId, step = stepMode) {
@@ -252,11 +254,12 @@ export function renderPracticeSystemR(container) {
       ${practiceTabsBarHtml('systemr')}
 
       <div class="lab-selector-bar">
-        ${SYSTEMR_EXERCISES.map((item) => `
+        ${exercises.map((item) => `
           <button type="button" class="lab-pill ${item.id === ex.id ? 'active' : ''}" data-ex-id="${item.id}">
             <span>${item.title}</span>
           </button>
         `).join('')}
+        <button type="button" class="btn-secondary-sm" id="btn-gen-random-sysr" style="border-radius:999px;height:32px;padding:0 13px;border-color:var(--accent);color:var(--accent);">🎲 Tạo đề ngẫu nhiên</button>
       </div>
 
       <div class="studio-grid">
@@ -404,6 +407,17 @@ export function renderPracticeSystemR(container) {
         gradeResult = null;
         render();
       });
+    });
+
+    container.querySelector('#btn-gen-random-sysr')?.addEventListener('click', () => {
+      const rnd = generateRandomSystemR();
+      exercises.push(rnd);
+      activeExId = rnd.id;
+      selectedEdgeId = null;
+      connectFrom = null;
+      gradeResult = null;
+      showAnswerSvg = false;
+      render();
     });
 
     container.querySelectorAll('[data-step]').forEach((btn) => {

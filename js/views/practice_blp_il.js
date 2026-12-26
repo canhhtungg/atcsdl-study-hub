@@ -1,4 +1,5 @@
 import { normalizeText, gradeEssayAnswer } from '../essay_grader.js';
+import { generateRandomIntegrityLock } from '../random_generators.js';
 import { practiceTabsBarHtml } from './practice_nav.js';
 
 const BLP_MATRIX_EXPECTED = [
@@ -111,8 +112,9 @@ const INTEGRITY_RUBRIC = [
 ];
 
 export function renderPracticeBlpIl(container) {
+  const ilExercises = [...IL_EXERCISES];
   let mode = 'il'; // 'blp' | 'il'
-  let activeIlId = IL_EXERCISES[0].id;
+  let activeIlId = ilExercises[0].id;
   let blpVals = BLP_MATRIX_EXPECTED.map((r) => r.perms.map(() => ''));
   let blpChecked = false;
 
@@ -124,7 +126,7 @@ export function renderPracticeBlpIl(container) {
   let showIlAns = false;
 
   function getIlEx() {
-    return IL_EXERCISES.find((e) => e.id === activeIlId) || IL_EXERCISES[0];
+    return ilExercises.find((e) => e.id === activeIlId) || ilExercises[0];
   }
 
   function getIlData(ex) {
@@ -151,9 +153,11 @@ export function renderPracticeBlpIl(container) {
       ${practiceTabsBarHtml('blp-il')}
 
       <div class="lab-selector-bar">
-        <button type="button" class="lab-pill ${mode === 'il' && activeIlId === 'il-at20-row' ? 'active' : ''}" data-pick="il-at20-row">Integrity Lock theo HÀNG (AT20 Mã 831)</button>
-        <button type="button" class="lab-pill ${mode === 'il' && activeIlId === 'il-at9-col' ? 'active' : ''}" data-pick="il-at9-col">Integrity Lock theo CỘT (AT9 Đề 3)</button>
+        ${ilExercises.map((item) => `
+          <button type="button" class="lab-pill ${mode === 'il' && activeIlId === item.id ? 'active' : ''}" data-pick="${item.id}">${item.title}</button>
+        `).join('')}
         <button type="button" class="lab-pill ${mode === 'blp' ? 'active' : ''}" data-pick="blp">Ma trận BLP bảng SinhVien (3×5)</button>
+        <button type="button" class="btn-secondary-sm" id="btn-gen-random-il" style="border-radius:999px;height:32px;padding:0 13px;border-color:var(--accent);color:var(--accent);">🎲 Tạo đề ngẫu nhiên</button>
       </div>
 
       ${mode === 'blp' ? renderBlpHtml() : renderIlHtml(ex, d)}
@@ -386,10 +390,24 @@ export function renderPracticeBlpIl(container) {
           ilCheckedStamps = false;
           ilCheckedPerms = false;
           ilEssayGrade = null;
+          showIlCriteria = false;
           showIlAns = false;
         }
         render();
       });
+    });
+
+    container.querySelector('#btn-gen-random-il')?.addEventListener('click', () => {
+      const rnd = generateRandomIntegrityLock();
+      ilExercises.push(rnd);
+      mode = 'il';
+      activeIlId = rnd.id;
+      ilCheckedStamps = false;
+      ilCheckedPerms = false;
+      ilEssayGrade = null;
+      showIlCriteria = false;
+      showIlAns = false;
+      render();
     });
 
     if (mode === 'blp') {

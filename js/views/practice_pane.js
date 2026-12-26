@@ -20,9 +20,10 @@ function countStats(text) {
  * Supports multiple labs (pill selector), drag-to-resize columns & height,
  * full-width expand toggle, silent Ctrl+Wheel font zoom, Hint, Solution, Sample Run & Auto-Grade.
  */
-export function renderPracticeWorkspace(container, labs, options = {}) {
-  const { initialLabId = null, onGradeChange = null } = options;
-  if (!labs || labs.length === 0) {
+export function renderPracticeWorkspace(container, initialLabs, options = {}) {
+  const { initialLabId = null, onGradeChange = null, onGenerateRandom = null } = options;
+  const labs = [...(initialLabs || [])];
+  if (labs.length === 0) {
     container.innerHTML = `<div class="empty-state">Chưa có bài thực hành tự luận cho mục này.</div>`;
     return;
   }
@@ -60,6 +61,7 @@ export function renderPracticeWorkspace(container, labs, options = {}) {
             </button>
           `;
         }).join('')}
+        ${onGenerateRandom ? `<button type="button" class="btn-secondary-sm" id="btn-gen-random-lab" style="border-radius:999px;height:32px;padding:0 13px;border-color:var(--accent);color:var(--accent);">🎲 Tạo đề ngẫu nhiên</button>` : ''}
       </div>
 
       <div class="split-workspace ${expanded ? 'is-expanded' : ''}" id="split-workspace" style="--split-left: ${splitLeft}%;">
@@ -182,6 +184,18 @@ export function renderPracticeWorkspace(container, labs, options = {}) {
 
     container.querySelector('#btn-toggle-rubric')?.addEventListener('click', () => {
       showRubric = !showRubric;
+      render();
+    });
+
+    container.querySelector('#btn-gen-random-lab')?.addEventListener('click', () => {
+      if (!onGenerateRandom) return;
+      const newLab = onGenerateRandom();
+      labs.push(newLab);
+      activeLabId = newLab.id;
+      showRubric = false;
+      showHints = false;
+      showSolution = false;
+      lastGrade = null;
       render();
     });
 

@@ -1,4 +1,5 @@
 import { ER_EXERCISES, gradeERDiagram } from '../../data/practice_er.js';
+import { generateRandomER } from '../random_generators.js';
 import { gradeEssayAnswer } from '../essay_grader.js';
 import { practiceTabsBarHtml } from './practice_nav.js';
 
@@ -26,10 +27,15 @@ function esc(s) {
 function formatSampleSchemaHtml(text) {
   // Underline primary key attributes in sample schemas for clear visual model
   return esc(text)
-    .replace(/\((MaKhoa|MaNganh|MaLop|MaSV|SoLyLich|MaMon|MaPB|MaNV|MaDA|MaPX|MaVT)\b/g, '(<u>$1</u>')
+    .replace(/\((MaKhoa|MaNganh|MaLop|MaSV|SoLyLich|MaMon|MaPB|MaNV|MaDA|MaPX|MaVT|MaBS|MaBN|SoHS|MaThuoc|MaDG|SoThe|MaSach|MaTG|MaCN|MaKH|MaDH|MaSP)\b/g, '(<u>$1</u>')
     .replace(/Diem\(<u>MaSV<\/u>, MaMon, LanThi/g, 'Diem(<u>MaSV</u>, <u>MaMon</u>, <u>LanThi</u>')
     .replace(/ThamGia\(<u>MaPX<\/u>, MaDA\)/g, 'ThamGia(<u>MaPX</u>, <u>MaDA</u>)')
     .replace(/SuDung\(<u>MaDA<\/u>, MaVT/g, 'SuDung(<u>MaDA</u>, <u>MaVT</u>')
+    .replace(/KhamBenh\(<u>MaBS<\/u>, MaBN, NgayKham/g, 'KhamBenh(<u>MaBS</u>, <u>MaBN</u>, <u>NgayKham</u>')
+    .replace(/KeDon\(<u>MaBN<\/u>, MaThuoc, LanKham/g, 'KeDon(<u>MaBN</u>, <u>MaThuoc</u>, <u>LanKham</u>')
+    .replace(/MuonTra\(<u>MaDG<\/u>, MaSach, LanMuon/g, 'MuonTra(<u>MaDG</u>, <u>MaSach</u>, <u>LanMuon</u>')
+    .replace(/VietSach\(<u>MaSach<\/u>, MaTG\)/g, 'VietSach(<u>MaSach</u>, <u>MaTG</u>)')
+    .replace(/ChiTietDon\(<u>MaDH<\/u>, MaSP/g, 'ChiTietDon(<u>MaDH</u>, <u>MaSP</u>')
     .replace(/\n/g, '<br>');
 }
 
@@ -174,7 +180,8 @@ export function buildERSvgMarkup(entities, relations, options = {}) {
 }
 
 export function renderPracticeERSql(container) {
-  let activeId = ER_EXERCISES[0].id;
+  const exercises = [...ER_EXERCISES];
+  let activeId = exercises[0].id;
   let connectFrom = null;
   let selectedEntityId = null;
   let selectedRelId = null;
@@ -191,7 +198,7 @@ export function renderPracticeERSql(container) {
   let showOpenAnswer = false;
 
   function getEx() {
-    return ER_EXERCISES.find((e) => e.id === activeId) || ER_EXERCISES[0];
+    return exercises.find((e) => e.id === activeId) || exercises[0];
   }
 
   function getData() {
@@ -248,11 +255,12 @@ export function renderPracticeERSql(container) {
       ${practiceTabsBarHtml('er-sql')}
 
       <div class="lab-selector-bar">
-        ${ER_EXERCISES.map((item) => `
+        ${exercises.map((item) => `
           <button type="button" class="lab-pill ${item.id === ex.id ? 'active' : ''}" data-ex-id="${item.id}">
             <span>${item.title}</span>
           </button>
         `).join('')}
+        <button type="button" class="btn-secondary-sm" id="btn-gen-random-er" style="border-radius:999px;height:32px;padding:0 13px;border-color:var(--accent);color:var(--accent);">🎲 Tạo đề ngẫu nhiên</button>
       </div>
 
       <div class="card" style="margin-bottom:16px;">
@@ -442,6 +450,26 @@ export function renderPracticeERSql(container) {
         showOpenCriteria = false;
         render();
       });
+    });
+
+    container.querySelector('#btn-gen-random-er')?.addEventListener('click', () => {
+      const rnd = generateRandomER();
+      exercises.push(rnd);
+      activeId = rnd.id;
+      selectedEntityId = null;
+      selectedRelId = null;
+      connectFrom = null;
+      erGrade = null;
+      schemaGrade = null;
+      sqlGrade = null;
+      openGrade = null;
+      showErAnswer = false;
+      showSqlAnswer = false;
+      showOpenAnswer = false;
+      showSchemaCriteria = false;
+      showSqlCriteria = false;
+      showOpenCriteria = false;
+      render();
     });
 
     container.querySelector('#er-place-all').addEventListener('click', () => {

@@ -1,49 +1,66 @@
 import { gradeEssayAnswer } from '../essay_grader.js';
+import { generateRandomCellSuppression } from '../random_generators.js';
 import { practiceTabsBarHtml } from './practice_nav.js';
 
-const TONGLUONG_GRID = [
+const PRESET_CELL_EXERCISES = [
   {
-    rowLabel: '< 27',
-    total: 11800,
-    cells: [
-      { id: '1,1', text: '4500 (2)', detail: '1500 + 3000 (66.7%)', expected: 'visible' },
-      { id: '1,2', text: '3600 (1)', detail: 'Count = 1', expected: 'primary' },
-      { id: '1,3', text: '3700 (2)', detail: '2000 + 1700 (54.1%)', expected: 'secondary' }
-    ]
-  },
-  {
-    rowLabel: '27 - 30',
-    total: 12500,
-    cells: [
-      { id: '2,1', text: '9000 (2)', detail: '4000 + 5000 (55.6%)', expected: 'visible' },
-      { id: '2,2', text: '3500 (1)', detail: 'Count = 1', expected: 'primary' },
-      { id: '2,3', text: '0 (0)', detail: 'Count = 0', expected: 'primary' }
-    ]
-  },
-  {
-    rowLabel: '> 30',
-    total: 27200,
-    cells: [
-      { id: '3,1', text: '7000 (2)', detail: '2500 + 4500 (64.3%)', expected: 'visible' },
-      { id: '3,2', text: '11200 (2)', detail: '6200 + 5000 (55.4%)', expected: 'visible' },
-      { id: '3,3', text: '7500 (2)', detail: '1000 + 6500 (86.7%)', expected: 'visible' }
+    id: 'cell-at9-01',
+    title: 'AT9 Đề 1 — Bảng TONGLUONG (n = 1, k = 90%)',
+    kPct: 90,
+    txAmount: 500,
+    priCoords: ['(1,2)', '(2,2)', '(2,3)'],
+    secCoord: '(1,3)',
+    colTotals: [20500, 18300, 12700],
+    grandTotal: 51500,
+    grid: [
+      {
+        rowLabel: '< 27',
+        total: 11800,
+        cells: [
+          { id: '1,1', text: '4500 (2)', detail: '1500 + 3000 (66.7%)', expected: 'visible' },
+          { id: '1,2', text: '3600 (1)', detail: 'Count = 1', expected: 'primary' },
+          { id: '1,3', text: '3700 (2)', detail: '2000 + 1700 (54.1%)', expected: 'secondary' }
+        ]
+      },
+      {
+        rowLabel: '27 - 30',
+        total: 12500,
+        cells: [
+          { id: '2,1', text: '9000 (2)', detail: '4000 + 5000 (55.6%)', expected: 'visible' },
+          { id: '2,2', text: '3500 (1)', detail: 'Count = 1', expected: 'primary' },
+          { id: '2,3', text: '0 (0)', detail: 'Count = 0', expected: 'primary' }
+        ]
+      },
+      {
+        rowLabel: '> 30',
+        total: 27200,
+        cells: [
+          { id: '3,1', text: '7000 (2)', detail: '2500 + 4500 (64.3%)', expected: 'visible' },
+          { id: '3,2', text: '11200 (2)', detail: '6200 + 5000 (55.4%)', expected: 'visible' },
+          { id: '3,3', text: '7500 (2)', detail: '1000 + 6500 (86.7%)', expected: 'visible' }
+        ]
+      }
     ]
   }
 ];
 
-const TX_SAMPLE = `START TRANSACTION;
-UPDATE account_A SET balance = balance - 500 WHERE account = 3209;
-UPDATE account_B SET balance = balance + 500 WHERE account = 3208;
-INSERT INTO journal VALUES (journal_seq.NEXTVAL, '1B', 3209, 3208, 500);
+function buildTxSample(amount) {
+  return `START TRANSACTION;
+UPDATE account_A SET balance = balance - ${amount} WHERE account = 3209;
+UPDATE account_B SET balance = balance + ${amount} WHERE account = 3208;
+INSERT INTO journal VALUES (journal_seq.NEXTVAL, '1B', 3209, 3208, ${amount});
 -- Nếu không lỗi -> COMMIT WORK; nếu bất kỳ lệnh nào lỗi -> ROLLBACK;
 COMMIT WORK;`;
+}
 
-const TX_RUBRIC = [
-  { id: 't1', label: 'Bắt đầu giao dịch bằng START TRANSACTION / BEGIN', required: true, weight: 2, matchAll: [['start transaction', 'begin']] },
-  { id: 't2', label: 'Trừ 500 ở account_A và cộng 500 ở account_B bằng lệnh UPDATE', required: true, weight: 3, matchAll: [['update'], ['500'], ['account_a', 'accounta'], ['account_b', 'accountb']] },
-  { id: 't3', label: 'Ghi nhật ký giao dịch vào bảng journal (INSERT INTO journal)', required: true, weight: 2, matchAll: [['journal'], ['insert into']] },
-  { id: 't4', label: 'Kết thúc bằng COMMIT (thành công) và xử lý ROLLBACK khi lỗi', required: true, weight: 3, matchAll: [['commit'], ['rollback']] }
-];
+function buildTxRubric(amount) {
+  return [
+    { id: 't1', label: 'Bắt đầu giao dịch bằng START TRANSACTION / BEGIN', required: true, weight: 2, matchAll: [['start transaction', 'begin']] },
+    { id: 't2', label: `Trừ ${amount} ở account_A và cộng ${amount} ở account_B bằng lệnh UPDATE`, required: true, weight: 3, matchAll: [['update'], [String(amount)], ['account_a', 'accounta'], ['account_b', 'accountb']] },
+    { id: 't3', label: 'Ghi nhật ký giao dịch vào bảng journal (INSERT INTO journal)', required: true, weight: 2, matchAll: [['journal'], ['insert into']] },
+    { id: 't4', label: 'Kết thúc bằng COMMIT (thành công) và xử lý ROLLBACK khi lỗi', required: true, weight: 3, matchAll: [['commit'], ['rollback']] }
+  ];
+}
 
 const STATES_CYCLE = ['visible', 'primary', 'secondary'];
 const STATE_LABELS = {
@@ -53,6 +70,8 @@ const STATE_LABELS = {
 };
 
 export function renderPracticeCellTx(container) {
+  const exercises = [...PRESET_CELL_EXERCISES];
+  let activeId = exercises[0].id;
   let cellStates = {};
   let cellChecked = false;
   let txDraft = '';
@@ -64,26 +83,40 @@ export function renderPracticeCellTx(container) {
     txDraft = localStorage.getItem('atcsdl_tx_draft_v1') || '';
   } catch {}
 
+  function getEx() {
+    return exercises.find((e) => e.id === activeId) || exercises[0];
+  }
+
   function render() {
+    const ex = getEx();
+    const txSample = buildTxSample(ex.txAmount);
+    const txRubric = buildTxRubric(ex.txAmount);
     let okCount = 0;
     const total = 9;
 
     container.innerHTML = `
       <div class="page-header">
         <h1 class="page-title">Thực hành — Kỹ thuật Giấu ô &amp; Giao dịch SQL</h1>
-        <p class="page-subtitle">Bấm trực tiếp vào từng ô trên bảng TONGLUONG để đánh dấu Giấu chính / Giấu bổ sung, và luyện viết SQL giao dịch chuyển tiền 500</p>
+        <p class="page-subtitle">Bấm trực tiếp vào từng ô trên bảng TONGLUONG để đánh dấu Giấu chính / Giấu bổ sung, và luyện viết SQL giao dịch chuyển tiền</p>
       </div>
 
       ${practiceTabsBarHtml('cell-tx')}
 
+      <div class="lab-selector-bar">
+        ${exercises.map((item) => `
+          <button type="button" class="lab-pill ${item.id === ex.id ? 'active' : ''}" data-cell-ex="${item.id}">${item.title}</button>
+        `).join('')}
+        <button type="button" class="btn-secondary-sm" id="btn-gen-random-cell" style="border-radius:999px;height:32px;padding:0 13px;border-color:var(--accent);color:var(--accent);">🎲 Tạo đề ngẫu nhiên</button>
+      </div>
+
       <!-- Part 1: Interactive Cell Suppression -->
       <section class="card" style="margin-bottom:18px;">
         <div class="callout" style="margin-top:0;margin-bottom:12px;">
-          <strong>Đề bài (AT9 Đề số 01 — Câu 3, 3 điểm):</strong> Cho bảng thống kê vĩ mô <code>TONGLUONG</code> tổng hợp từ 14 nhân viên theo Tuổi và Phòng ban. Hãy áp dụng quy tắc giấu ô cho <code>Count ≤ 1</code>, quy tắc <code>Sum</code> "đáp ứng <code>n = 1</code>, trội <code>k = 90%</code>" và <strong>giấu bổ sung</strong> để xác định tất cả các ô cần giấu.
+          <strong>Đề bài (${ex.title}):</strong> Cho bảng thống kê vĩ mô <code>TONGLUONG</code> theo Tuổi và Phòng ban. Hãy áp dụng quy tắc giấu ô cho <code>Count ≤ 1</code>, quy tắc <code>Sum</code> "đáp ứng <code>n = 1</code>, trội <code>k = ${ex.kPct}%</code>" và <strong>giấu bổ sung</strong> để xác định tất cả các ô cần giấu.
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
-            <h3 class="card-title" style="margin:0;">Bài 1 — Kỹ thuật Giấu ô trên bảng <code>TONGLUONG</code> (<code>n = 1, k = 90%</code>)</h3>
+            <h3 class="card-title" style="margin:0;">Bài 1 — Kỹ thuật Giấu ô trên bảng <code>TONGLUONG</code> (<code>n = 1, k = ${ex.kPct}%</code>)</h3>
             <div class="muted" style="font-size:13px;">Bấm liên tiếp vào từng ô để chuyển đổi: <strong>Hiển thị → Giấu chính → Giấu bổ sung</strong>.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -99,7 +132,7 @@ export function renderPracticeCellTx(container) {
               <tr><th>Tuổi \ Phòng</th><th class="center">Kế hoạch (C1)</th><th class="center">Marketing (C2)</th><th class="center">Tài vụ (C3)</th><th class="center">Tổng lương</th></tr>
             </thead>
             <tbody>
-              ${TONGLUONG_GRID.map((row) => `
+              ${ex.grid.map((row) => `
                 <tr>
                   <td><strong>${row.rowLabel}</strong></td>
                   ${row.cells.map((cell) => {
@@ -122,10 +155,10 @@ export function renderPracticeCellTx(container) {
               `).join('')}
               <tr>
                 <td><strong>Tổng lương</strong></td>
-                <td class="center"><strong>20500</strong></td>
-                <td class="center"><strong>18300</strong></td>
-                <td class="center"><strong>12700</strong></td>
-                <td class="center"><strong>51500</strong></td>
+                <td class="center"><strong>${ex.colTotals[0]}</strong></td>
+                <td class="center"><strong>${ex.colTotals[1]}</strong></td>
+                <td class="center"><strong>${ex.colTotals[2]}</strong></td>
+                <td class="center"><strong>${ex.grandTotal}</strong></td>
               </tr>
             </tbody>
           </table>
@@ -135,8 +168,8 @@ export function renderPracticeCellTx(container) {
           <div class="callout ${okCount === total ? 'info' : 'warn'}" style="margin-bottom:0;">
             <strong>Kết quả: ${okCount}/${total} ô chính xác.</strong>
             ${okCount === total
-              ? 'Chuẩn xác! 3 ô giấu chính (1,2), (2,2), (2,3) theo Count ≤ 1; ô (3,3) đạt 86.7% < 90% không giấu; giấu bổ sung (1,3) để mọi hàng & cột có ô giấu đều đạt ≥ 2 ô.'
-              : 'Kiểm tra lại: 3 ô Count ≤ 1 phải là Giấu chính; các ô Count=2 đều < 90% (cao nhất 86.7% ở ô >30 × Tài vụ); và cần Giấu bổ sung giao điểm Hàng 1 × Cột 3 là ô (1,3).'}
+              ? `Chuẩn xác! 3 ô giấu chính ${ex.priCoords.join(', ')} và ô giấu bổ sung ${ex.secCoord} đảm bảo mọi hàng & cột đã giấu đều có ≥ 2 ô.`
+              : `Kiểm tra lại: 3 ô giấu chính theo Count ≤ 1 / trội ≥ ${ex.kPct}% là ${ex.priCoords.join(', ')} và cần giấu bổ sung ô ${ex.secCoord}.`}
           </div>
         ` : ''}
       </section>
@@ -144,10 +177,9 @@ export function renderPracticeCellTx(container) {
       <!-- Part 2: SQL Transaction -->
       <section class="card">
         <div class="callout" style="margin-top:0;margin-bottom:12px;">
-          <strong>Đề bài (AT15 Đề số 02 — Câu 1b, 2,5 điểm):</strong> Giả sử có một giao dịch chuyển tiền <code>{ accountA := accountA - 500; accountB := accountB + 500 }</code>. Mô tả quá trình thực hiện và viết đoạn SQL mô phỏng giao dịch trên (tuân thủ nguyên tắc <em>all or nothing</em>, ghi nhật ký <code>journal</code>, <code>COMMIT</code> khi thành công và <code>ROLLBACK</code> khi lỗi).
+          <strong>Đề bài (Giao dịch — Câu 1b, 2,5 điểm):</strong> Giả sử có một giao dịch chuyển tiền <code>{ accountA := accountA - ${ex.txAmount}; accountB := accountB + ${ex.txAmount} }</code>. Mô tả quá trình thực hiện và viết đoạn SQL mô phỏng giao dịch trên (tuân thủ nguyên tắc <em>all or nothing</em>, ghi nhật ký <code>journal</code>, <code>COMMIT</code> khi thành công và <code>ROLLBACK</code> khi lỗi).
         </div>
-        <h3 class="card-title">Bài 2 — Viết SQL Giao dịch chuyển 500 từ <code>account_A</code> sang <code>account_B</code></h3>
-        <p class="muted" style="margin-top:0;font-size:13.5px;">Yêu cầu tuân thủ nguyên tắc <em>all or nothing</em> (gồm 3 thao tác: trừ A, cộng B, ghi bảng <code>journal</code>; thành công thì <code>COMMIT</code>, lỗi thì <code>ROLLBACK</code>).</p>
+        <h3 class="card-title">Bài 2 — Viết SQL Giao dịch chuyển ${ex.txAmount} từ <code>account_A</code> sang <code>account_B</code></h3>
         <div class="check-side-grid">
           <textarea id="tx-sql-ta" class="sql-editor-box" rows="3" spellcheck="false" placeholder="START TRANSACTION;&#10;UPDATE account_A ...;&#10;COMMIT WORK; -- hoặc ROLLBACK nếu lỗi">${txDraft.replace(/</g, '&lt;')}</textarea>
           <div>
@@ -176,7 +208,7 @@ export function renderPracticeCellTx(container) {
             ${showTxAns ? `
               <div class="lab-drawer">
                 <h4>Đáp án SQL chuẩn &amp; Tóm tắt 8 cơ chế toàn vẹn / 5 bước giao dịch</h4>
-                <pre style="white-space:pre-wrap;margin:0 0 8px;"><code>${TX_SAMPLE}</code></pre>
+                <pre style="white-space:pre-wrap;margin:0 0 8px;"><code>${txSample}</code></pre>
                 <div class="muted" style="font-size:12.5px;"><strong>8 cơ chế toàn vẹn tích hợp DBMS:</strong> Data Type · <code>NOT NULL</code> (<code>NULL ≠ 0, ≠ ""</code>) · <code>DEFAULT</code> · <code>IDENTITY</code> · <code>Constraints</code> (PK/FK/UNIQUE/CHECK) · <code>Rules</code> · <code>Triggers</code> · <code>Indexes</code>.<br/><strong>5 bước giao dịch:</strong> <code>START/BEGIN</code> → DML → Kiểm tra lỗi → <code>COMMIT</code> (thành công) / <code>ROLLBACK</code> (lỗi).</div>
               </div>
             ` : ''}
@@ -184,6 +216,31 @@ export function renderPracticeCellTx(container) {
         </div>
       </section>
     `;
+
+    container.querySelectorAll('[data-cell-ex]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeId = btn.dataset.cellEx;
+        cellStates = {};
+        cellChecked = false;
+        txGrade = null;
+        showTxCriteria = false;
+        showTxAns = false;
+        render();
+      });
+    });
+
+    container.querySelector('#btn-gen-random-cell')?.addEventListener('click', () => {
+      const rnd = generateRandomCellSuppression();
+      exercises.push(rnd);
+      activeId = rnd.id;
+      cellStates = {};
+      cellChecked = false;
+      txDraft = '';
+      txGrade = null;
+      showTxCriteria = false;
+      showTxAns = false;
+      render();
+    });
 
     container.querySelectorAll('[data-cell-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -204,7 +261,7 @@ export function renderPracticeCellTx(container) {
 
     container.querySelector('#btn-cell-sample').addEventListener('click', () => {
       cellStates = {};
-      TONGLUONG_GRID.forEach((r) => r.cells.forEach((c) => { cellStates[c.id] = c.expected; }));
+      ex.grid.forEach((r) => r.cells.forEach((c) => { cellStates[c.id] = c.expected; }));
       cellChecked = true;
       render();
     });
@@ -227,13 +284,13 @@ export function renderPracticeCellTx(container) {
     });
 
     container.querySelector('#btn-tx-check').addEventListener('click', () => {
-      txGrade = gradeEssayAnswer({ rubric: TX_RUBRIC }, txDraft);
+      txGrade = gradeEssayAnswer({ rubric: txRubric }, txDraft);
       render();
     });
     container.querySelector('#btn-tx-sample').addEventListener('click', () => {
-      txDraft = TX_SAMPLE;
+      txDraft = txSample;
       try { localStorage.setItem('atcsdl_tx_draft_v1', txDraft); } catch {}
-      txGrade = gradeEssayAnswer({ rubric: TX_RUBRIC }, txDraft);
+      txGrade = gradeEssayAnswer({ rubric: txRubric }, txSample);
       render();
     });
     container.querySelector('#btn-tx-ans').addEventListener('click', () => {

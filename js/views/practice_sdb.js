@@ -1,4 +1,5 @@
 import { gradeEssayAnswer } from '../essay_grader.js';
+import { generateRandomSDB } from '../random_generators.js';
 import { practiceTabsBarHtml } from './practice_nav.js';
 
 export const SDB_EXERCISES = [
@@ -104,7 +105,8 @@ function esc(s) {
 }
 
 export function renderPracticeSDB(container) {
-  let activeId = SDB_EXERCISES[0].id;
+  const exercises = [...SDB_EXERCISES];
+  let activeId = exercises[0].id;
   let calcResult = null;
   let sqlResult = null;
   let showSqlCriteria = false;
@@ -113,7 +115,7 @@ export function renderPracticeSDB(container) {
   const drafts = {};
 
   function getEx() {
-    return SDB_EXERCISES.find((e) => e.id === activeId) || SDB_EXERCISES[0];
+    return exercises.find((e) => e.id === activeId) || exercises[0];
   }
 
   function getDraft(id) {
@@ -147,9 +149,10 @@ export function renderPracticeSDB(container) {
       ${practiceTabsBarHtml('sdb')}
 
       <div class="lab-selector-bar">
-        ${SDB_EXERCISES.map((item) => `
+        ${exercises.map((item) => `
           <button type="button" class="lab-pill ${item.id === ex.id ? 'active' : ''}" data-ex-id="${item.id}">${item.title}</button>
         `).join('')}
+        <button type="button" class="btn-secondary-sm" id="btn-gen-random-sdb" style="border-radius:999px;height:32px;padding:0 13px;border-color:var(--accent);color:var(--accent);">🎲 Tạo đề ngẫu nhiên</button>
       </div>
 
       <div class="card" style="margin-bottom:16px;">
@@ -239,6 +242,17 @@ export function renderPracticeSDB(container) {
         showAns = false;
         render();
       });
+    });
+
+    container.querySelector('#btn-gen-random-sdb')?.addEventListener('click', () => {
+      const rnd = generateRandomSDB();
+      exercises.push(rnd);
+      activeId = rnd.id;
+      calcResult = null;
+      sqlResult = null;
+      showSqlCriteria = false;
+      showAns = false;
+      render();
     });
 
     const syncInputs = () => {
