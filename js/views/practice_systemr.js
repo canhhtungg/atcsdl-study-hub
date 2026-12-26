@@ -367,7 +367,7 @@ export function renderPracticeSystemR(container) {
                 <div style="display:flex;gap:8px;font-size:12px;">
                   <span class="pill">Nét liền: WGO</span>
                   <span class="pill">Nét đứt: Without GO</span>
-                  ${stepMode === 'revoked' ? `<span class="pill success">Xanh lá: Cạnh chuyển nguồn mới</span><span class="pill accent">Xanh dương: Cạnh thay đổi quyền</span>` : ''}
+                  ${stepMode === 'revoked' ? `<span class="pill success">Xanh lá: Cạnh chuyển nguồn mới</span><span class="pill accent">Cam: Cạnh thay đổi quyền</span>` : ''}
                 </div>
               </div>
               <div style="overflow-x:auto;">
