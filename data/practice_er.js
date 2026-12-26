@@ -179,7 +179,14 @@ CREATE TABLE SuDung (
 ];
 
 function canonicalCard(card, flipped) {
-  const c = String(card || '').toLowerCase().replace(/\s+/g, '');
+  let c = String(card || '').trim().toLowerCase().replace(/[:\s]+/g, '-');
+  if (c === '11') c = '1-1';
+  else if (c === '1n' || c === '1m') c = '1-n';
+  else if (c === 'n1' || c === 'm1') c = 'n-1';
+  else if (c === 'nn' || c === 'nm' || c === 'mn' || c === 'n-m' || c === 'm-n') c = 'n-n';
+  else if (c === '1-m') c = '1-n';
+  else if (c === 'm-1') c = 'n-1';
+
   if (!flipped) return c;
   if (c === '1-n') return 'n-1';
   if (c === 'n-1') return '1-n';

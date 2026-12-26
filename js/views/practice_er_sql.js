@@ -33,11 +33,26 @@ function formatSampleSchemaHtml(text) {
     .replace(/\n/g, '<br>');
 }
 
-function normalizeTypedCard(raw) {
-  return String(raw || '')
-    .trim()
-    .toLowerCase()
-    .replace(/[:\s]+/g, '-');
+export function normalizeTypedCard(raw) {
+  const cleaned = String(raw || '').trim().toLowerCase().replace(/[:\s]+/g, '-');
+  if (cleaned === '11') return '1-1';
+  if (cleaned === '1n' || cleaned === '1m' || cleaned === '1-m') return '1-n';
+  if (cleaned === 'n1' || cleaned === 'm1' || cleaned === 'm-1') return 'n-1';
+  if (cleaned === 'nn' || cleaned === 'nm' || cleaned === 'mn' || cleaned === 'n-m' || cleaned === 'm-n') return 'n-n';
+  return cleaned;
+}
+
+function splitCardEnds(raw) {
+  const norm = normalizeTypedCard(raw);
+  if (norm === '1-1') return ['1', '1'];
+  if (norm === '1-n') return ['1', 'n'];
+  if (norm === 'n-1') return ['n', '1'];
+  if (norm === 'n-n') return ['n', 'n'];
+  if (norm.includes('-')) {
+    const [l, r] = norm.split('-');
+    return [l || '?', r || '?'];
+  }
+  return ['?', '?'];
 }
 
 export function buildERSvgMarkup(entities, relations, options = {}) {
@@ -72,30 +87,41 @@ export function buildERSvgMarkup(entities, relations, options = {}) {
     const isSel = interactive && r.id === selectedRelId;
     const stroke = isSel ? 'var(--accent)' : 'var(--text-primary)';
 
+    const [leftCard, rightCard] = splitCardEnds(r.card);
     const normCard = normalizeTypedCard(r.card);
-    const parts = normCard.includes('-') ? normCard.split('-') : ['?', '?'];
-    const leftCard = parts[0] || '?';
-    const rightCard = parts[1] || '?';
 
     const c1x = ax + (bx - ax) * 0.3;
     const c1y = ay + (by - ay) * 0.3;
     const c2x = bx + (ax - bx) * 0.3;
     const c2y = by + (ay - by) * 0.3;
 
-    const cardDisplay = r.card ? r.card : '?';
+    const cardDisplay = normCard || '?';
     const pillText = r.label ? `${r.label} (${cardDisplay})` : cardDisplay;
-    const pillW = Math.max(46, pillText.length * 6.8 + 14);
+    const pillW = Math.max(54, pillText.length * 6.8 + 16);
 
     return `
       <g class="er-rel-group" ${interactive ? `data-rel-id="${r.id}" style="cursor:pointer;"` : ''}>
         ${interactive ? `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="transparent" stroke-width="18" />` : ''}
         <line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${stroke}" stroke-width="${isSel ? 2.6 : 1.8}" />
         <circle cx="${c1x.toFixed(1)}" cy="${c1y.toFixed(1)}" r="10" fill="var(--bg-surface)" stroke="${stroke}" stroke-width="1.2" />
-        <text x="${c1x.toFixed(1)}" y="${(c1y + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${stroke}">${esc(leftCard)}</text>
+        <text data-card-left="${r.id}" x="${c1x.toFixed(1)}" y="${(c1y + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${stroke}">${esc(leftCard)}</text>
         <circle cx="${c2x.toFixed(1)}" cy="${c2y.toFixed(1)}" r="10" fill="var(--bg-surface)" stroke="${stroke}" stroke-width="1.2" />
-        <text x="${c2x.toFixed(1)}" y="${(c2y + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${stroke}">${esc(rightCard)}</text>
-        <rect x="${(mx - pillW / 2).toFixed(1)}" y="${(my - 11).toFixed(1)}" width="${pillW.toFixed(1)}" height="22" rx="11" fill="var(--bg-surface)" stroke="${isSel ? 'var(--accent)' : 'var(--border-strong)'}" stroke-width="1.2" />
-        <text x="${mx.toFixed(1)}" y="${(my + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="${stroke}">${esc(pillText)}</text>
+        <text data-card-right="${r.id}" x="${c2x.toFixed(1)}" y="${(c2y + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${stroke}">${esc(rightCard)}</text>
+        ${isSel ? `
+          <foreignObject x="${(mx - 34).toFixed(1)}" y="${(my - 13).toFixed(1)}" width="68" height="26">
+            <input
+              xmlns="http://www.w3.org/1999/xhtml"
+              id="er-inline-card-input"
+              type="text"
+              value="${esc(r.card || '')}"
+              placeholder="1n, nm"
+              style="width:100%;height:100%;box-sizing:border-box;border-radius:13px;border:1.8px solid var(--accent);background:var(--bg-surface);color:var(--text-primary);text-align:center;font-family:var(--font-mono);font-size:11.5px;font-weight:700;outline:none;padding:0 4px;"
+            />
+          </foreignObject>
+        ` : `
+          <rect x="${(mx - pillW / 2).toFixed(1)}" y="${(my - 11).toFixed(1)}" width="${pillW.toFixed(1)}" height="22" rx="11" fill="var(--bg-surface)" stroke="${isSel ? 'var(--accent)' : 'var(--border-strong)'}" stroke-width="1.2" />
+          <text x="${mx.toFixed(1)}" y="${(my + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="${stroke}">${esc(pillText)}</text>
+        `}
       </g>
     `;
   }).join('');
@@ -138,7 +164,6 @@ export function buildERSvgMarkup(entities, relations, options = {}) {
 
 export function renderPracticeERSql(container) {
   let activeId = ER_EXERCISES[0].id;
-  let toolMode = 'connect'; // default connect; press-and-drag ALWAYS moves entities!
   let connectFrom = null;
   let selectedEntityId = null;
   let selectedRelId = null;
@@ -235,8 +260,6 @@ export function renderPracticeERSql(container) {
         <div class="canvas-toolbar">
           <strong>Ý a — Mô hình E-R kéo thả &amp; Lược đồ quan hệ</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="${toolMode === 'connect' ? 'btn-primary' : 'btn-secondary-sm'}" id="er-mode-connect" style="height:30px;padding:0 10px;font-size:12.5px;">Nối quan hệ (kéo thực thể tự do)</button>
-            <button type="button" class="${toolMode === 'move' ? 'btn-primary' : 'btn-secondary-sm'}" id="er-mode-move" style="height:30px;padding:0 10px;font-size:12.5px;">Chọn &amp; Sửa thuộc tính</button>
             <button type="button" class="btn-secondary-sm" id="er-place-all">Đặt sẵn thực thể</button>
             <button type="button" class="btn-ghost-sm" id="er-clear">Xóa bảng</button>
           </div>
@@ -250,9 +273,9 @@ export function renderPracticeERSql(container) {
             </button>
           `).join('')}
           <span class="muted" style="font-size:11.5px;margin-left:auto;">
-            ${toolMode === 'connect'
-              ? (connectFrom ? `Đang nối từ <strong>${connectFrom}</strong> → bấm thực thể thứ 2 (hoặc giữ kéo để dời)` : 'Bấm 2 thực thể để nối & tự gõ bản số · Giữ kéo thực thể để di chuyển')
-              : 'Bấm thực thể để thêm thuộc tính & gạch chân PK · Bấm đường nối để gõ bản số'}
+            ${connectFrom
+              ? `Đang chọn <strong>${connectFrom}</strong> → bấm thực thể khác để nối (bấm nền trống để hủy)`
+              : 'Bấm 2 thực thể để nối &amp; gõ nhanh 11, 1n, n1, nm · Giữ kéo thực thể để di chuyển'}
           </span>
         </div>
 
@@ -289,8 +312,8 @@ export function renderPracticeERSql(container) {
           <div class="edge-inspector">
             <strong>Quan hệ ${esc(selRel.from)} ↔ ${esc(selRel.to)}:</strong>
             <label style="display:inline-flex;align-items:center;gap:5px;">
-              <span>Loại quan hệ (tự nhập):</span>
-              <input id="er-rel-card" type="text" value="${esc(selRel.card || '')}" placeholder="1-1, 1-n, n-1, n-n" style="height:28px;width:128px;padding:0 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-surface);font-family:var(--font-mono);font-size:12.5px;" />
+              <span>Loại quan hệ (11, 1n, n1, nm):</span>
+              <input id="er-rel-card" type="text" value="${esc(selRel.card || '')}" placeholder="11, 1n, n1, nm" style="height:28px;width:118px;padding:0 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-surface);font-family:var(--font-mono);font-size:12.5px;" />
             </label>
             <label style="display:inline-flex;align-items:center;gap:5px;">
               <span>Tên / Thuộc tính QH:</span>
@@ -395,7 +418,13 @@ export function renderPracticeERSql(container) {
 
     if (focusRelInput) {
       focusRelInput = false;
-      container.querySelector('#er-rel-card')?.focus();
+      const inlineInp = container.querySelector('#er-inline-card-input');
+      if (inlineInp) {
+        inlineInp.focus();
+        inlineInp.select();
+      } else {
+        container.querySelector('#er-rel-card')?.focus();
+      }
     }
   }
 
@@ -418,17 +447,6 @@ export function renderPracticeERSql(container) {
         showOpenCriteria = false;
         render();
       });
-    });
-
-    container.querySelector('#er-mode-move').addEventListener('click', () => {
-      toolMode = 'move';
-      connectFrom = null;
-      render();
-    });
-    container.querySelector('#er-mode-connect').addEventListener('click', () => {
-      toolMode = 'connect';
-      connectFrom = null;
-      render();
     });
 
     container.querySelector('#er-place-all').addEventListener('click', () => {
@@ -497,7 +515,17 @@ export function renderPracticeERSql(container) {
       spawnEntity(eid, Math.max(75, Math.min(615, x)), Math.max(55, Math.min(405, y)));
     });
 
-    // Unified pointer handler: DRAG (> 5px) ALWAYS moves entity even in Connect mode; CLICK connects or selects!
+    // Clicking blank SVG canvas clears current selection / pending connect
+    svgEl.addEventListener('click', (e) => {
+      if (e.target === svgEl && (connectFrom || selectedEntityId || selectedRelId)) {
+        connectFrom = null;
+        selectedEntityId = null;
+        selectedRelId = null;
+        render();
+      }
+    });
+
+    // Unified pointer handler: DRAG (> 5px) ALWAYS moves entity; CLICK selects & connects!
     svgEl.querySelectorAll('.er-ent-group').forEach((g) => {
       const eid = g.dataset.entId;
       g.addEventListener('pointerdown', (e) => {
@@ -529,27 +557,21 @@ export function renderPracticeERSql(container) {
           window.removeEventListener('pointerup', onUp);
 
           if (!didDrag) {
-            if (toolMode === 'connect' || e.shiftKey) {
-              if (!connectFrom) {
-                connectFrom = eid;
-                selectedEntityId = eid;
-                selectedRelId = null;
-              } else if (connectFrom === eid) {
-                connectFrom = null;
-              } else {
-                // Start with EMPTY cardinality so user MUST type 1-1, 1-n, n-1, or n-n manually!
-                const fresh = getData();
-                const relId = `rel-${Date.now()}`;
-                fresh.relations.push({ id: relId, from: connectFrom, to: eid, card: '', label: '' });
-                setData(fresh);
-                connectFrom = null;
-                selectedEntityId = null;
-                selectedRelId = relId;
-                focusRelInput = true;
-              }
-            } else {
+            if (!connectFrom) {
+              connectFrom = eid;
               selectedEntityId = eid;
               selectedRelId = null;
+            } else if (connectFrom === eid) {
+              connectFrom = null;
+            } else {
+              const fresh = getData();
+              const relId = `rel-${Date.now()}`;
+              fresh.relations.push({ id: relId, from: connectFrom, to: eid, card: '', label: '' });
+              setData(fresh);
+              connectFrom = null;
+              selectedEntityId = null;
+              selectedRelId = relId;
+              focusRelInput = true;
             }
           }
           render();
@@ -563,8 +585,11 @@ export function renderPracticeERSql(container) {
     svgEl.querySelectorAll('.er-rel-group').forEach((g) => {
       g.addEventListener('click', (e) => {
         e.stopPropagation();
+        if (e.target && e.target.id === 'er-inline-card-input') return;
         selectedRelId = g.dataset.relId;
         selectedEntityId = null;
+        connectFrom = null;
+        focusRelInput = true;
         render();
       });
     });
@@ -618,17 +643,39 @@ export function renderPracticeERSql(container) {
 
     if (selectedRelId) {
       const cardInp = container.querySelector('#er-rel-card');
+      const inlineCardInp = container.querySelector('#er-inline-card-input');
       const labelInp = container.querySelector('#er-rel-label');
 
-      cardInp?.addEventListener('input', () => {
+      const updateRelCardLive = (rawVal, source) => {
         const data = getData();
         const rel = data.relations.find((r) => r.id === selectedRelId);
-        if (rel) {
-          rel.card = cardInp.value;
-          setData(data);
-          repaintErSvg(data);
+        if (!rel) return;
+        const norm = normalizeTypedCard(rawVal);
+        rel.card = norm;
+        setData(data);
+
+        const [l, r] = splitCardEnds(norm);
+        const lNode = svgEl.querySelector(`[data-card-left="${selectedRelId}"]`);
+        const rNode = svgEl.querySelector(`[data-card-right="${selectedRelId}"]`);
+        if (lNode) lNode.textContent = l;
+        if (rNode) rNode.textContent = r;
+
+        if (source === 'inline' && cardInp) cardInp.value = norm;
+        if (source === 'bar' && inlineCardInp) inlineCardInp.value = norm;
+      };
+
+      inlineCardInp?.addEventListener('input', () => updateRelCardLive(inlineCardInp.value, 'inline'));
+      inlineCardInp?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          e.preventDefault();
+          selectedRelId = null;
+          render();
         }
       });
+      inlineCardInp?.addEventListener('pointerdown', (e) => e.stopPropagation());
+      inlineCardInp?.addEventListener('click', (e) => e.stopPropagation());
+
+      cardInp?.addEventListener('input', () => updateRelCardLive(cardInp.value, 'bar'));
 
       labelInp?.addEventListener('input', () => {
         const data = getData();
@@ -636,7 +683,6 @@ export function renderPracticeERSql(container) {
         if (rel) {
           rel.label = labelInp.value;
           setData(data);
-          repaintErSvg(data);
         }
       });
 

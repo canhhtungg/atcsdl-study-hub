@@ -144,7 +144,6 @@ export function buildSystemRSvgMarkup(nodes, edges, options = {}) {
 export function renderPracticeSystemR(container) {
   let activeExId = SYSTEMR_EXERCISES[0].id;
   let stepMode = 'revoked';
-  let toolMode = 'connect'; // default to connect; press-and-drag ALWAYS moves nodes!
   let connectFrom = null;
   let selectedEdgeId = null;
   let focusEdgeInput = false;
@@ -193,13 +192,13 @@ export function renderPracticeSystemR(container) {
       </div>
 
       <div class="studio-grid">
-        <!-- Left: Full Exam Prompt + Table -->
-        <aside class="studio-stack">
-          <div class="card">
-            <h3 class="card-title">Đề bài Câu 2 — ${ex.title}</h3>
-            <p style="font-size:13.5px;margin:0 0 8px;"><strong>Ý a:</strong> Vẽ sơ đồ thể hiện kết quả quyền truy cập CSDL sau khi thực hiện dãy các câu lệnh sau:</p>
-            <div class="table-wrap" style="margin:8px 0;">
-              <table class="hairline-table">
+        <!-- Left: Sticky Compact Exam Prompt & Table -->
+        <aside class="studio-stack studio-sticky">
+          <div class="card" style="padding:16px 18px;">
+            <h3 class="card-title" style="margin-bottom:8px;">Đề bài Câu 2 — ${ex.title}</h3>
+            <p style="font-size:13px;margin:0 0 6px;"><strong>Ý a:</strong> Vẽ sơ đồ thể hiện kết quả quyền truy cập sau dãy câu lệnh:</p>
+            <div class="table-wrap" style="margin:6px 0;">
+              <table class="hairline-table is-compact">
                 <thead><tr><th>User</th><th>Câu lệnh</th><th class="center">t</th></tr></thead>
                 <tbody>
                   ${ex.tableRows.map((r) => `
@@ -208,18 +207,13 @@ export function renderPracticeSystemR(container) {
                 </tbody>
               </table>
             </div>
-            <div class="callout warn" style="margin-bottom:0;">
-              <strong>Ý b (Thu hồi quyền &amp; Giải thích):</strong> ${ex.revokeTask} Vẽ lại sơ đồ thể hiện quyền truy cập và giải thích.
+            <div class="callout warn" style="margin:10px 0 0;padding:10px 12px;font-size:13px;">
+              <strong>Ý b (Thu hồi &amp; Giải thích):</strong> ${ex.revokeTask} Vẽ lại sơ đồ và giải thích.
             </div>
-          </div>
-
-          <div class="card">
-            <h3 class="card-title">Giải thích quá trình thu hồi (Ý b)</h3>
-            <textarea id="sr-note" class="sql-editor-box" style="min-height:130px;" placeholder="Ghi thứ tự sắp xếp nhãn t và giải thích quyền giữ lại / mất đi cho từng nút...">${(data.note || '').replace(/</g, '&lt;')}</textarea>
           </div>
         </aside>
 
-        <!-- Right: Interactive Drag-and-Drop Diagram Canvas -->
+        <!-- Right: Interactive Canvas + Explanation right underneath (matching exam paper flow) -->
         <section class="studio-stack">
           <div class="canvas-card">
             <div class="canvas-toolbar">
@@ -229,8 +223,6 @@ export function renderPracticeSystemR(container) {
                 ${stepMode === 'revoked' ? `<button type="button" class="btn-ghost-sm" id="btn-copy-initial" title="Sao chép nút & mũi tên từ Ý a sang Ý b để sửa">Sao chép từ Ý a</button>` : ''}
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <button type="button" class="${toolMode === 'connect' ? 'btn-primary' : 'btn-secondary-sm'}" id="btn-mode-connect" style="height:30px;padding:0 10px;font-size:12.5px;">Nối mũi tên (kéo nút tự do)</button>
-                <button type="button" class="${toolMode === 'move' ? 'btn-primary' : 'btn-secondary-sm'}" id="btn-mode-move" style="height:30px;padding:0 10px;font-size:12.5px;">Chỉ di chuyển</button>
                 <button type="button" class="btn-secondary-sm" id="btn-place-all">Đặt sẵn các nút</button>
                 <button type="button" class="btn-ghost-sm" id="btn-clear-canvas">Xóa bảng</button>
               </div>
@@ -244,9 +236,9 @@ export function renderPracticeSystemR(container) {
                 </button>
               `).join('')}
               <span class="muted" style="font-size:11.5px;margin-left:auto;">
-                ${toolMode === 'connect'
-                  ? (connectFrom ? `Đang nối từ <strong>${connectFrom}</strong> → bấm nút đích (hoặc giữ kéo nút để dời)` : 'Bấm 2 nút để nối · Giữ kéo nút bất kỳ lúc nào để dời vị trí')
-                  : 'Giữ kéo các hình tròn để sắp xếp · Bấm mũi tên để sửa quyền'}
+                ${connectFrom
+                  ? `Đang nối từ <strong>${connectFrom}</strong> → bấm nút đích (bấm nền trống để hủy)`
+                  : 'Bấm 2 nút để nối · Giữ kéo nút bất kỳ lúc nào để dời vị trí'}
               </span>
             </div>
 
@@ -306,6 +298,11 @@ export function renderPracticeSystemR(container) {
                 }
               </div>
             ` : ''}
+          </div>
+
+          <div class="card" style="padding:16px 18px;">
+            <h3 class="card-title" style="margin-bottom:8px;">Giải thích quá trình thu hồi (Ý b)</h3>
+            <textarea id="sr-note" class="sql-editor-box" style="min-height:110px;" placeholder="Ghi thứ tự sắp xếp nhãn t và giải thích quyền giữ lại / mất đi cho từng nút...">${(data.note || '').replace(/</g, '&lt;')}</textarea>
           </div>
 
           ${showAnswerSvg ? `
@@ -381,17 +378,6 @@ export function renderPracticeSystemR(container) {
       render();
     });
 
-    container.querySelector('#btn-mode-move').addEventListener('click', () => {
-      toolMode = 'move';
-      connectFrom = null;
-      render();
-    });
-    container.querySelector('#btn-mode-connect').addEventListener('click', () => {
-      toolMode = 'connect';
-      connectFrom = null;
-      render();
-    });
-
     container.querySelector('#btn-place-all').addEventListener('click', () => {
       const data = getCanvasData();
       const existing = new Map(data.nodes.map((n) => [n.id, n]));
@@ -457,7 +443,15 @@ export function renderPracticeSystemR(container) {
       addNodeAt(nid, Math.max(35, Math.min(625, x)), Math.max(35, Math.min(385, y)));
     });
 
-    // Unified pointer handler: DRAG (> 5px) ALWAYS moves node even in Connect mode; CLICK connects!
+    svgEl.addEventListener('click', (e) => {
+      if (e.target === svgEl && (connectFrom || selectedEdgeId)) {
+        connectFrom = null;
+        selectedEdgeId = null;
+        render();
+      }
+    });
+
+    // Unified pointer handler: DRAG (> 5px) ALWAYS moves node; CLICK connects!
     svgEl.querySelectorAll('.sr-node-group').forEach((g) => {
       const nid = g.dataset.nodeId;
 
@@ -489,13 +483,12 @@ export function renderPracticeSystemR(container) {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
 
-          if (!didDrag && (toolMode === 'connect' || e.shiftKey)) {
+          if (!didDrag) {
             if (!connectFrom) {
               connectFrom = nid;
             } else if (connectFrom === nid) {
               connectFrom = null;
             } else {
-              // Create new arrow with BLANK timestamp & privileges so user types them manually!
               const fresh = getCanvasData();
               const newId = `e-${Date.now()}`;
               fresh.edges.push({
