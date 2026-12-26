@@ -1,0 +1,394 @@
+import { normalizeText, gradeEssayAnswer } from '../essay_grader.js';
+import { practiceTabsBarHtml } from './practice_nav.js';
+
+const BLP_MATRIX_EXPECTED = [
+  { user: 'Lớp trưởng (TS)', perms: ['R', 'R', 'R', 'R, W', 'R'] },
+  { user: 'Lớp phó (S)', perms: ['R', 'R', 'R, W', 'W', 'R'] },
+  { user: 'Sinh viên (C)', perms: ['R, W', 'R, W', 'W', 'W', 'R, W'] }
+];
+const BLP_COLS = ['MaSV (C)', 'Hoten (C)', 'Diem (S)', 'SoLanKyLuat (TS)', 'ChucVu (C)'];
+
+export const IL_EXERCISES = [
+  {
+    id: 'il-at20-row',
+    title: 'AT20 Mã 831 — Integrity Lock theo HÀNG (k0..k3)',
+    modeLabel: 'Mỗi khóa dùng cho MỘT HÀNG (k0 → H1, k1 → H2, k2 → H3, k3 → H4)',
+    userLabel: 'Minhph (nhãn S)',
+    cols: ['HoTen', 'NamSinh', 'ChucVu', 'Luong'],
+    rows: [
+      { key: 'k0', cells: [['Nguyễn Mạnh Hưng', 'C'], ['1989', 'C'], ['Trợ lý', 'C'], ['5000', 'S']] },
+      { key: 'k1', cells: [['Hoàng Thu Huyền', 'S'], ['1995', 'C'], ['Trợ lý', 'C'], ['5500', 'S']] },
+      { key: 'k2', cells: [['Nguyễn Lan Phương', 'TS'], ['1975', 'S'], ['Trưởng ban', 'TS'], ['9000', 'TS']] },
+      { key: 'k3', cells: [['Vũ Minh Toàn', 'S'], ['1983', 'C'], ['Phó ban', 'TS'], ['7500', 'TS']] }
+    ],
+    keyForCell: (rIdx) => `k${rIdx}`,
+    integritySample: `TFE (Bộ lọc tin cậy) đứng giữa giao diện người dùng và Untrusted DBMS, nắm giữ độc quyền bộ khóa bí mật k0..k3.
+Khi lưu: TFE tạo Tem = E_ki(Dữ liệu + Nhãn của dữ liệu).
+Khi truy xuất: Untrusted DBMS gửi (Dữ liệu, Nhãn, Tem) về TFE; TFE dùng khóa bí mật tương ứng để giải mã/tính lại tem đối chiếu. Nếu dữ liệu hoặc nhãn bị sửa đổi trái phép hoặc tráo đổi giữa các hàng, tem sẽ không khớp -> TFE phát hiện vi phạm toàn vẹn và từ chối truy xuất.`
+  },
+  {
+    id: 'il-at9-col',
+    title: 'AT9 Đề 3 — Integrity Lock theo CỘT (K1..K4)',
+    modeLabel: 'Mỗi khóa dùng cho MỘT CỘT (K1 → HoTen, K2 → Tuoi, K3 → ChucVu, K4 → Luong)',
+    userLabel: 'userA (nhãn S)',
+    cols: ['HoTen', 'Tuoi', 'ChucVu', 'Luong'],
+    rows: [
+      { cells: [['Hải', 'TS'], ['29', 'C'], ['Trưởng phòng', 'TS'], ['7000', 'TS']] },
+      { cells: [['Nguyễn Mai', 'S'], ['40', 'C'], ['Nhân viên', 'C'], ['3000', 'C']] },
+      { cells: [['Minh', 'C'], ['37', 'C'], ['Nhân viên', 'S'], ['4500', 'S']] }
+    ],
+    keyForCell: (_rIdx, cIdx) => `K${cIdx + 1}`,
+    integritySample: `TFE độc quyền nắm giữ 4 khóa bí mật K1, K2, K3, K4 (mỗi khóa cho 1 cột).
+Khi lưu: TFE tính Tem = E_Ki(Dữ liệu + Nhãn).
+Khi người dùng truy xuất: TFE giải mã/tính lại tem từ (Dữ liệu, Nhãn) nhận từ Untrusted DBMS và so sánh với tem lưu trữ; nếu sai lệch thì phát hiện dữ liệu bị sửa hoặc tráo đổi và từ chối.`
+  }
+];
+
+function blpForS(objLabel) {
+  if (objLabel === 'C') return 'R';
+  if (objLabel === 'S') return 'R, W';
+  return 'W';
+}
+
+function normStamp(str) {
+  return normalizeText(str).replace(/\s+/g, '');
+}
+
+const INTEGRITY_RUBRIC = [
+  { id: 'i1', label: 'Nêu vai trò TFE nắm giữ độc quyền khóa bí mật để gắn tem và kiểm tra tem', required: true, weight: 3, matchAll: [['tfe'], ['khoa bi mat', 'giu khoa', 'doc quyen']] },
+  { id: 'i2', label: 'Mô tả quy trình đối chiếu (giải mã/tính lại tem từ dữ liệu + nhãn nhận được)', required: true, weight: 4, matchAll: [['doi chieu', 'so sanh', 'giai ma', 'kiem tra tem'], ['nhan']] },
+  { id: 'i3', label: 'Kết luận: nếu không khớp -> phát hiện sửa đổi/tráo và từ chối truy xuất', required: true, weight: 3, matchAll: [['khong khop', 'sai lech'], ['tu choi', 'phat hien']] }
+];
+
+export function renderPracticeBlpIl(container) {
+  let mode = 'il'; // 'blp' | 'il'
+  let activeIlId = IL_EXERCISES[0].id;
+  let blpVals = BLP_MATRIX_EXPECTED.map((r) => r.perms.map(() => ''));
+  let blpChecked = false;
+
+  const ilState = {};
+  let ilCheckedStamps = false;
+  let ilCheckedPerms = false;
+  let ilEssayGrade = null;
+  let showIlAns = false;
+
+  function getIlEx() {
+    return IL_EXERCISES.find((e) => e.id === activeIlId) || IL_EXERCISES[0];
+  }
+
+  function getIlData(ex) {
+    if (!ilState[ex.id]) {
+      ilState[ex.id] = {
+        stamps: ex.rows.map((r) => r.cells.map(() => '')),
+        perms: ex.rows.map((r) => r.cells.map(() => '')),
+        essay: ''
+      };
+    }
+    return ilState[ex.id];
+  }
+
+  function render() {
+    const ex = getIlEx();
+    const d = getIlData(ex);
+
+    container.innerHTML = `
+      <div class="page-header">
+        <h1 class="page-title">Thực hành — Ma trận BLP &amp; Gắn tem Integrity Lock</h1>
+        <p class="page-subtitle">Điền trực tiếp ma trận quyền R / W / R,W và công thức gắn tem E_k(Dữ liệu + Nhãn) theo từng ô, kiểm tra xanh/đỏ ngay tại chỗ</p>
+      </div>
+
+      ${practiceTabsBarHtml('blp-il')}
+
+      <div class="lab-selector-bar">
+        <button type="button" class="lab-pill ${mode === 'il' && activeIlId === 'il-at20-row' ? 'active' : ''}" data-pick="il-at20-row">Integrity Lock theo HÀNG (AT20 Mã 831)</button>
+        <button type="button" class="lab-pill ${mode === 'il' && activeIlId === 'il-at9-col' ? 'active' : ''}" data-pick="il-at9-col">Integrity Lock theo CỘT (AT9 Đề 3)</button>
+        <button type="button" class="lab-pill ${mode === 'blp' ? 'active' : ''}" data-pick="blp">Ma trận BLP bảng SinhVien (3×5)</button>
+      </div>
+
+      ${mode === 'blp' ? renderBlpHtml() : renderIlHtml(ex, d)}
+    `;
+
+    bindEvents(ex, d);
+  }
+
+  function renderBlpHtml() {
+    let okCount = 0;
+    const total = BLP_MATRIX_EXPECTED.length * BLP_COLS.length;
+    if (blpChecked) {
+      BLP_MATRIX_EXPECTED.forEach((row, r) => row.perms.forEach((p, c) => {
+        if (blpVals[r][c] === p) okCount += 1;
+      }));
+    }
+
+    return `
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+          <div>
+            <h3 class="card-title" style="margin:0;">Phân quyền Bell-Lapadula trên bảng <code>SinhVien</code></h3>
+            <div class="muted" style="font-size:13px;">Quy tắc: <code>Clear &gt; Class → R</code> · <code>Clear = Class → R, W</code> · <code>Clear &lt; Class → W</code></div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-secondary-sm" id="btn-blp-fill">Điền đáp án mẫu</button>
+            <button type="button" class="btn-primary" id="btn-blp-check" style="height:30px;font-size:12.5px;">Kiểm tra ma trận</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="hairline-table">
+            <thead>
+              <tr><th>Lớp người dùng \ Cột</th>${BLP_COLS.map((c) => `<th class="center">${c}</th>`).join('')}</tr>
+            </thead>
+            <tbody>
+              ${BLP_MATRIX_EXPECTED.map((row, r) => `
+                <tr>
+                  <td><strong>${row.user}</strong></td>
+                  ${row.perms.map((exp, c) => {
+                    const val = blpVals[r][c];
+                    const cls = blpChecked ? (val === exp ? 'cell-ok' : 'cell-bad') : '';
+                    return `
+                      <td class="center">
+                        <select class="matrix-select ${cls}" data-blp-r="${r}" data-blp-c="${c}">
+                          <option value="">-- Chọn --</option>
+                          ${['R', 'W', 'R, W'].map((opt) => `<option value="${opt}" ${val === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                        </select>
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        ${blpChecked ? `
+          <div class="callout ${okCount === total ? 'info' : 'warn'}" style="margin-bottom:0;">
+            <strong>Kết quả: ${okCount}/${total} ô chính xác.</strong> ${okCount === total ? 'Hoàn hảo!' : 'Các ô viền đỏ đang bị sai quyền R/W — kiểm tra lại chiều Not Read Up & Not Write Down.'}
+          </div>
+        ` : ''}
+      </section>
+    `;
+  }
+
+  function renderIlHtml(ex, d) {
+    let stampOk = 0;
+    let permOk = 0;
+    const totalCells = ex.rows.length * ex.cols.length;
+
+    return `
+      <!-- Ý a: Interactive Stamp Table -->
+      <section class="card" style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+          <div>
+            <h3 class="card-title" style="margin:0;">Ý a — Bảng gắn Tem Integrity Lock</h3>
+            <div class="muted" style="font-size:13px;"><strong>Chú ý khóa:</strong> ${ex.modeLabel}. Cú pháp: <code>E_k(Dữ liệu + Nhãn)</code></div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-secondary-sm" id="btn-il-fill-stamps">Điền tem mẫu</button>
+            <button type="button" class="btn-primary" id="btn-il-check-stamps" style="height:30px;font-size:12.5px;">Kiểm tra bảng tem</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="hairline-table">
+            <thead>
+              <tr><th>Hàng</th>${ex.cols.map((c) => `<th>${c} (Dữ liệu &amp; Nhãn) → Nhập Tem</th>`).join('')}</tr>
+            </thead>
+            <tbody>
+              ${ex.rows.map((row, rIdx) => `
+                <tr>
+                  <td><strong>H${rIdx + 1}</strong></td>
+                  ${row.cells.map(([val, lbl], cIdx) => {
+                    const key = ex.keyForCell(rIdx, cIdx);
+                    const expected = `E_${key}(${val} + ${lbl})`;
+                    const curVal = d.stamps[rIdx][cIdx];
+                    const isHit = normStamp(curVal) === normStamp(expected);
+                    if (ilCheckedStamps && isHit) stampOk += 1;
+                    const cls = ilCheckedStamps ? (isHit ? 'cell-ok' : 'cell-bad') : '';
+                    return `
+                      <td>
+                        <div style="font-size:12px;margin-bottom:4px;"><strong>${val}</strong> <span class="pill" style="padding:1px 6px;font-size:11px;">${lbl}</span></div>
+                        <input class="matrix-input ${cls}" data-st-r="${rIdx}" data-st-c="${cIdx}" value="${curVal.replace(/"/g, '&quot;')}" placeholder="E_${key}(${val} + ${lbl})" />
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        ${ilCheckedStamps ? `
+          <div class="callout ${stampOk === totalCells ? 'info' : 'warn'}" style="margin-bottom:0;">
+            <strong>Kết quả gắn tem: ${stampOk}/${totalCells} ô chính xác.</strong> ${stampOk === totalCells ? 'Toàn bộ tem đều đúng chuẩn khóa & nhãn dữ liệu!' : 'Kiểm tra lại chỉ số khóa (hàng hay cột) và nhãn của chính ô dữ liệu.'}
+          </div>
+        ` : ''}
+      </section>
+
+      <!-- Ý b: Interactive BLP Permissions for User S -->
+      <section class="card" style="margin-bottom:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+          <div>
+            <h3 class="card-title" style="margin:0;">Ý b — Quyền truy nhập của <code>${ex.userLabel}</code> vào từng ô</h3>
+            <div class="muted" style="font-size:13px;">Chọn đầy đủ cả Đọc (<code>R</code>) lẫn Ghi (<code>W</code>) theo Bell-Lapadula.</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-secondary-sm" id="btn-il-fill-perms">Điền quyền mẫu</button>
+            <button type="button" class="btn-primary" id="btn-il-check-perms" style="height:30px;font-size:12.5px;">Kiểm tra phân quyền</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="hairline-table">
+            <thead><tr><th>Hàng</th>${ex.cols.map((c) => `<th class="center">${c}</th>`).join('')}</tr></thead>
+            <tbody>
+              ${ex.rows.map((row, rIdx) => `
+                <tr>
+                  <td><strong>H${rIdx + 1} (${row.cells[0][0]})</strong></td>
+                  ${row.cells.map(([_val, lbl], cIdx) => {
+                    const exp = blpForS(lbl);
+                    const cur = d.perms[rIdx][cIdx];
+                    const hit = cur === exp;
+                    if (ilCheckedPerms && hit) permOk += 1;
+                    const cls = ilCheckedPerms ? (hit ? 'cell-ok' : 'cell-bad') : '';
+                    return `
+                      <td class="center">
+                        <div class="muted" style="font-size:11px;margin-bottom:3px;">Nhãn ${lbl}</div>
+                        <select class="matrix-select ${cls}" data-pm-r="${rIdx}" data-pm-c="${cIdx}">
+                          <option value="">-- Chọn --</option>
+                          ${['R', 'W', 'R, W'].map((opt) => `<option value="${opt}" ${cur === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+                        </select>
+                      </td>
+                    `;
+                  }).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        ${ilCheckedPerms ? `
+          <div class="callout ${permOk === totalCells ? 'info' : 'warn'}" style="margin-bottom:0;">
+            <strong>Kết quả phân quyền ${ex.userLabel}: ${permOk}/${totalCells} ô chính xác.</strong>
+          </div>
+        ` : ''}
+      </section>
+
+      <!-- Ý c: Essay Explanation of TFE & Integrity Verification -->
+      <section class="card">
+        <h3 class="card-title">Ý c — Giải thích hoạt động TFE &amp; Kiểm tra tính toàn vẹn</h3>
+        <div class="check-side-grid">
+          <textarea id="il-essay-ta" class="sql-editor-box" style="min-height:160px;" placeholder="Trình bày vai trò TFE giữ độc quyền khóa bí mật, cách kiểm tra tem khi truy xuất và phát hiện sửa/tráo...">${d.essay.replace(/</g, '&lt;')}</textarea>
+          <div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <button type="button" class="btn-primary" id="btn-il-check-essay" style="height:32px;font-size:12.5px;">Kiểm tra &amp; Xem đáp án</button>
+              <button type="button" class="btn-secondary-sm" id="btn-il-sample-essay">Điền bài mẫu</button>
+            </div>
+            ${ilEssayGrade ? `
+              <div class="grade-result-box" style="border-radius:var(--radius-md);border:1px solid var(--border-hairline);">
+                <div class="grade-result-head">
+                  <strong>Kết quả tự luận Ý c</strong>
+                  <span class="pill ${ilEssayGrade.passed ? 'success' : 'danger'}">${ilEssayGrade.passed ? 'PASS' : 'FAIL'} · ${ilEssayGrade.percentage}%</span>
+                </div>
+                <ul class="rubric-list">
+                  ${ilEssayGrade.criteriaResults.map((c) => `<li class="rubric-item ${c.hit ? 'hit' : 'miss'}"><span class="rubric-icon">${c.hit ? '✓' : '✗'}</span><span>${c.label}</span></li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+            ${showIlAns ? `
+              <div class="lab-drawer">
+                <h4>Đáp án tham khảo</h4>
+                <pre style="white-space:pre-wrap;margin:0;"><code>${ex.integritySample}</code></pre>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function bindEvents(ex, d) {
+    container.querySelectorAll('[data-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pick = btn.dataset.pick;
+        if (pick === 'blp') {
+          mode = 'blp';
+        } else {
+          mode = 'il';
+          activeIlId = pick;
+          ilCheckedStamps = false;
+          ilCheckedPerms = false;
+          ilEssayGrade = null;
+          showIlAns = false;
+        }
+        render();
+      });
+    });
+
+    if (mode === 'blp') {
+      container.querySelectorAll('[data-blp-r]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          blpVals[Number(sel.dataset.blpR)][Number(sel.dataset.blpC)] = sel.value;
+          blpChecked = false;
+        });
+      });
+      container.querySelector('#btn-blp-check').addEventListener('click', () => {
+        blpChecked = true;
+        render();
+      });
+      container.querySelector('#btn-blp-fill').addEventListener('click', () => {
+        blpVals = BLP_MATRIX_EXPECTED.map((r) => [...r.perms]);
+        blpChecked = true;
+        render();
+      });
+      return;
+    }
+
+    container.querySelectorAll('[data-st-r]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        d.stamps[Number(inp.dataset.stR)][Number(inp.dataset.stC)] = inp.value;
+      });
+    });
+
+    container.querySelector('#btn-il-check-stamps').addEventListener('click', () => {
+      ilCheckedStamps = true;
+      render();
+    });
+    container.querySelector('#btn-il-fill-stamps').addEventListener('click', () => {
+      d.stamps = ex.rows.map((row, rIdx) => row.cells.map(([val, lbl], cIdx) => `E_${ex.keyForCell(rIdx, cIdx)}(${val} + ${lbl})`));
+      ilCheckedStamps = true;
+      render();
+    });
+
+    container.querySelectorAll('[data-pm-r]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        d.perms[Number(sel.dataset.pmR)][Number(sel.dataset.pmC)] = sel.value;
+      });
+    });
+    container.querySelector('#btn-il-check-perms').addEventListener('click', () => {
+      ilCheckedPerms = true;
+      render();
+    });
+    container.querySelector('#btn-il-fill-perms').addEventListener('click', () => {
+      d.perms = ex.rows.map((row) => row.cells.map(([_v, lbl]) => blpForS(lbl)));
+      ilCheckedPerms = true;
+      render();
+    });
+
+    container.querySelector('#il-essay-ta').addEventListener('input', (e) => {
+      d.essay = e.target.value;
+    });
+    container.querySelector('#btn-il-check-essay').addEventListener('click', () => {
+      ilEssayGrade = gradeEssayAnswer({ rubric: INTEGRITY_RUBRIC }, d.essay);
+      showIlAns = true;
+      render();
+    });
+    container.querySelector('#btn-il-sample-essay').addEventListener('click', () => {
+      d.essay = ex.integritySample;
+      ilEssayGrade = gradeEssayAnswer({ rubric: INTEGRITY_RUBRIC }, d.essay);
+      showIlAns = true;
+      render();
+    });
+  }
+
+  render();
+}

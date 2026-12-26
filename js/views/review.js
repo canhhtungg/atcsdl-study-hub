@@ -20,7 +20,7 @@ export function renderReviewView(container) {
     container.innerHTML = `
       <div class="page-header">
         <h1 class="page-title">Ôn tập tổng hợp</h1>
-        <p class="page-subtitle">Trắc nghiệm toàn khóa (${correctCount}/${allQuizzes.length} đúng) &amp; Hàng đợi Vấn đáp cần ôn (${reviewOral.length} câu)</p>
+        <p class="page-subtitle">Trắc nghiệm toàn khóa (${correctCount}/${allQuizzes.length} đúng) &amp; Hàng đợi Luyện lý thuyết cần ôn (${reviewOral.length} câu)</p>
       </div>
 
       <div class="segmented-control" style="grid-template-columns: repeat(2, 1fr); max-width: 480px;">
@@ -29,7 +29,7 @@ export function renderReviewView(container) {
           <span class="segment-count">${allQuizzes.length}</span>
         </button>
         <button type="button" class="segment-btn ${mode === 'oral' ? 'active' : ''}" data-mode="oral">
-          <span>Vấn đáp cần ôn</span>
+          <span>Luyện lý thuyết cần ôn</span>
           <span class="segment-count">${reviewOral.length}</span>
         </button>
       </div>
@@ -174,7 +174,7 @@ export function renderReviewView(container) {
     if (reviewOral.length === 0) {
       body.innerHTML = `
         <div class="card">
-          <div class="empty-state">Hàng đợi Vấn đáp cần ôn đang trống. Khi học tab <strong>Vấn đáp</strong> ở mỗi ngày, bấm <em>Cần ôn lại</em> để đưa câu yếu vào đây.</div>
+          <div class="empty-state">Hàng đợi Luyện lý thuyết cần ôn đang trống. Khi học tab <strong>Luyện lý thuyết</strong> ở mỗi ngày, bấm <em>Cần ôn lại</em> để đưa câu yếu vào đây.</div>
         </div>
       `;
       return;

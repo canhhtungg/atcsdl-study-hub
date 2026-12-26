@@ -47,11 +47,35 @@
         </div>
 
         <div class="nav-section">
-          <div class="nav-section-title">Công cụ & Luyện đề</div>
-          <a href="#/practice" class="nav-item" data-route="practice">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-            <span>Thực hành tự luận</span>
+          <div class="nav-section-title">Thực hành theo dạng bài</div>
+          <a href="#/practice/systemr" class="nav-item" data-route="practice-systemr">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M9 6h6M7.5 8.5l3.2 6.8M16.5 8.5l-3.2 6.8"/></svg>
+            <span>Vẽ sơ đồ System R</span>
           </a>
+          <a href="#/practice/er-sql" class="nav-item" data-route="practice-er-sql">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="7" height="5" rx="1"/><rect x="14" y="15" width="7" height="5" rx="1"/><path d="M10 6.5h4v11h0"/></svg>
+            <span>Vẽ E-R, Lược đồ &amp; SQL</span>
+          </a>
+          <a href="#/practice/sdb" class="nav-item" data-route="practice-sdb">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+            <span>SDB Tracker &amp; SQL</span>
+          </a>
+          <a href="#/practice/blp-il" class="nav-item" data-route="practice-blp-il">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>BLP &amp; Integrity Lock</span>
+          </a>
+          <a href="#/practice/cell-tx" class="nav-item" data-route="practice-cell-tx">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+            <span>Giấu ô &amp; Giao dịch</span>
+          </a>
+          <a href="#/practice/essay" class="nav-item" data-route="practice-essay">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            <span>Tự luận mở (Ch4, Ch6)</span>
+          </a>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">Đề thi &amp; Tra cứu</div>
           <a href="#/exams" class="nav-item" data-route="exams">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
             <span>Kho đề thi mẫu</span>
@@ -59,7 +83,7 @@
           </a>
           <a href="#/reference" class="nav-item" data-route="reference">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <span>Tra cứu & Công cụ</span>
+            <span>Tra cứu &amp; Công cụ</span>
           </a>
           <a href="#/review" class="nav-item" data-route="review">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -113,7 +137,7 @@
     <div class="modal-card search-modal-card">
       <div class="search-modal-input-wrap">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="global-search-input" type="search" placeholder="Tìm ngày học, lệnh SQL, khái niệm, vấn đáp, bài tự luận, đề thi..." autocomplete="off" />
+        <input id="global-search-input" type="search" placeholder="Tìm ngày học, lệnh SQL, khái niệm, luyện lý thuyết, bài thực hành, đề thi..." autocomplete="off" />
         <button id="search-modal-close" class="btn-ghost-sm" type="button">Esc</button>
       </div>
       <div id="global-search-results" class="search-results"></div>

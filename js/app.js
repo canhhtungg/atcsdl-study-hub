@@ -4,6 +4,12 @@ import { searchGlobal } from './search.js';
 import { renderOverview } from './views/overview.js';
 import { renderDayView } from './views/day.js';
 import { renderPracticeWorkspace } from './views/practice_pane.js';
+import { practiceTabsBarHtml } from './views/practice_nav.js';
+import { renderPracticeSystemR } from './views/practice_systemr.js';
+import { renderPracticeERSql } from './views/practice_er_sql.js';
+import { renderPracticeSDB } from './views/practice_sdb.js';
+import { renderPracticeBlpIl } from './views/practice_blp_il.js';
+import { renderPracticeCellTx } from './views/practice_cell_tx.js';
 import { renderExamsView, cleanupExamsTimer } from './views/exams.js';
 import { renderReferenceView } from './views/reference.js';
 import { renderReviewView } from './views/review.js';
@@ -69,8 +75,8 @@ function renderSidebarDays() {
   const state = getState();
   sidebarDaysEl.innerHTML = DAYS.map((d) => {
     const doneQuiz = d.quizzes.filter((q) => state.quizAnswers[q.id] === q.answer).length;
-    const doneLab = d.labs.filter((l) => state.labResults[l.id]?.passed).length;
-    const allDone = doneQuiz === d.quizzes.length && doneLab === d.labs.length;
+    const doneOral = d.oral.filter((o) => state.oralStatus[o.id] === 'solid').length;
+    const allDone = doneQuiz === d.quizzes.length && doneOral === d.oral.length;
     return `
       <a href="#/day/${d.day}/theory" class="nav-item" data-route="day-${d.day}">
         <span class="nav-day-num">${d.day}</span>
@@ -188,15 +194,19 @@ function route() {
   closeMobileSidebar();
   const { path, params } = parseRoute();
 
-  // Wide layout (1400px) on practice & exams, reading layout (960px) elsewhere
-  let isWide = false;
+  // Redirect legacy #/day/:n/practice to specialized practice tabs
+  const legacyPractice = path.match(/^\/day\/(\d+)\/practice$/i);
+  if (legacyPractice) {
+    const map = { 1: 'systemr', 2: 'sdb', 3: 'blp-il', 4: 'er-sql', 5: 'essay', 6: 'essay' };
+    window.location.hash = `#/practice/${map[Number(legacyPractice[1])] || 'systemr'}`;
+    return;
+  }
 
   const dayMatch = path.match(/^\/day\/(\d+)(?:\/([a-z]+))?$/i);
   if (dayMatch) {
     const dayNum = Math.min(6, Math.max(1, Number(dayMatch[1])));
     const tab = (dayMatch[2] || 'theory').toLowerCase();
-    isWide = tab === 'practice';
-    mainEl.classList.toggle('wide-layout', isWide);
+    mainEl.classList.toggle('wide-layout', false);
     topbarTitleEl.textContent = `Ngày ${dayNum} · ${DAYS[dayNum - 1].shortTitle}`;
     highlightNav(`day-${dayNum}`);
     renderDayView(mainEl, dayNum, tab);
@@ -204,19 +214,72 @@ function route() {
     return;
   }
 
-  if (path === '/practice') {
-    isWide = true;
+  // Dedicated Practice Studios (all use 1400px wide layout)
+  if (path === '/practice' || path === '/practice/systemr') {
     mainEl.classList.toggle('wide-layout', true);
-    topbarTitleEl.textContent = 'Thực hành tự luận';
-    highlightNav('practice');
+    topbarTitleEl.textContent = 'Thực hành · Vẽ sơ đồ System R';
+    highlightNav('practice-systemr');
+    renderPracticeSystemR(mainEl);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  if (path === '/practice/er-sql') {
+    mainEl.classList.toggle('wide-layout', true);
+    topbarTitleEl.textContent = 'Thực hành · Vẽ E-R, Lược đồ & SQL';
+    highlightNav('practice-er-sql');
+    renderPracticeERSql(mainEl);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  if (path === '/practice/sdb') {
+    mainEl.classList.toggle('wide-layout', true);
+    topbarTitleEl.textContent = 'Thực hành · SDB Tracker & SQL';
+    highlightNav('practice-sdb');
+    renderPracticeSDB(mainEl);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  if (path === '/practice/blp-il') {
+    mainEl.classList.toggle('wide-layout', true);
+    topbarTitleEl.textContent = 'Thực hành · BLP & Integrity Lock';
+    highlightNav('practice-blp-il');
+    renderPracticeBlpIl(mainEl);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  if (path === '/practice/cell-tx') {
+    mainEl.classList.toggle('wide-layout', true);
+    topbarTitleEl.textContent = 'Thực hành · Giấu ô & Giao dịch';
+    highlightNav('practice-cell-tx');
+    renderPracticeCellTx(mainEl);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  if (path === '/practice/essay') {
+    mainEl.classList.toggle('wide-layout', true);
+    topbarTitleEl.textContent = 'Thực hành · Tự luận mở';
+    highlightNav('practice-essay');
+    // Prioritize open-ended theoretical essays first (Ch4, Ch6, DBMS vs OS, Traps), followed by all essay labs
+    const all = getAllLabs();
+    const priorityIds = ['lab-d5-1', 'lab-d5-2', 'lab-d3-3', 'lab-d2-3', 'lab-d6-1'];
+    const ordered = [
+      ...priorityIds.map((id) => all.find((l) => l.id === id)).filter(Boolean),
+      ...all.filter((l) => !priorityIds.includes(l.id))
+    ];
     mainEl.innerHTML = `
       <div class="page-header">
-        <h1 class="page-title">Phòng luyện Thực hành tự luận</h1>
-        <p class="page-subtitle">15 bài tự luận bám sát đề thi thật · Chấm tự động theo rubric · Giữ Ctrl + lăn chuột để chỉnh cỡ chữ</p>
+        <h1 class="page-title">Thực hành — Tự luận mở (Ch4, Ch6 &amp; Tổng hợp)</h1>
+        <p class="page-subtitle">Khung soạn tự luận Split-pane kéo dãn · Chấm tự động theo rubric · Giữ Ctrl + lăn chuột để chỉnh cỡ chữ</p>
       </div>
+      ${practiceTabsBarHtml('essay')}
       <div id="practice-full-host"></div>
     `;
-    renderPracticeWorkspace(mainEl.querySelector('#practice-full-host'), getAllLabs(), {
+    renderPracticeWorkspace(mainEl.querySelector('#practice-full-host'), ordered, {
       initialLabId: params.get('lab')
     });
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -224,7 +287,6 @@ function route() {
   }
 
   if (path === '/exams') {
-    isWide = true;
     mainEl.classList.toggle('wide-layout', true);
     topbarTitleEl.textContent = 'Kho đề thi mẫu';
     highlightNav('exams');
@@ -286,7 +348,6 @@ function init() {
     applyTheme(next);
   });
 
-  // Search modal events
   searchTrigger.addEventListener('click', openSearchModal);
   searchModalClose.addEventListener('click', closeSearchModal);
   searchModal.addEventListener('click', (e) => {
@@ -294,7 +355,6 @@ function init() {
   });
   searchInput.addEventListener('input', () => renderSearchResults(searchInput.value));
 
-  // Exam modal events
   examModalClose.addEventListener('click', closeExamModal);
   examModal.addEventListener('click', (e) => {
     if (e.target === examModal) closeExamModal();
@@ -312,7 +372,6 @@ function init() {
     }
   });
 
-  // Global keyboard shortcuts: Ctrl+\ (toggle sidebar), / (global search), Esc (close modals)
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === '\\') {
       e.preventDefault();

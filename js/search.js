@@ -33,7 +33,7 @@ function buildIndex() {
     for (const o of d.oral) {
       const plain = stripHtml(o.answer);
       items.push({
-        kind: 'Vấn đáp',
+        kind: 'Luyện lý thuyết',
         title: o.question,
         subtitle: `Ngày ${d.day} · ${plain.slice(0, 100)}...`,
         href: `#/day/${d.day}/oral`,
@@ -41,13 +41,21 @@ function buildIndex() {
       });
     }
 
+    const dayPracticeMap = {
+      1: '#/practice/systemr',
+      2: '#/practice/sdb',
+      3: '#/practice/blp-il',
+      4: '#/practice/er-sql',
+      5: '#/practice/essay',
+      6: '#/practice/essay'
+    };
     for (const l of d.labs) {
       const plain = stripHtml(l.promptHtml);
       items.push({
         kind: 'Thực hành',
         title: l.title,
-        subtitle: `Ngày ${d.day} · Tự luận chấm tự động`,
-        href: `#/day/${d.day}/practice`,
+        subtitle: `Phòng thực hành chuyên đề · Ngày ${d.day}`,
+        href: dayPracticeMap[d.day] || '#/practice/essay',
         haystack: normalizeText(`${l.title} ${plain} ${l.sampleAnswer}`)
       });
     }

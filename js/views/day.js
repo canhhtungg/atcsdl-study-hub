@@ -6,13 +6,21 @@ import {
   setOralStatus,
   toggleChecklist
 } from '../storage.js';
-import { renderPracticeWorkspace } from './practice_pane.js';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
+const DAY_PRACTICE_LINKS = {
+  1: { href: '#/practice/systemr', label: 'Mở bảng vẽ kéo thả sơ đồ System R →' },
+  2: { href: '#/practice/sdb', label: 'Mở phòng thực hành SDB Tracker & Check SQL →' },
+  3: { href: '#/practice/blp-il', label: 'Mở phòng thực hành Ma trận BLP & Gắn tem Integrity Lock →' },
+  4: { href: '#/practice/er-sql', label: 'Mở bảng vẽ E-R kéo thả, Lược đồ & Check SQL →' },
+  5: { href: '#/practice/essay', label: 'Mở phòng Tự luận mở (Mật mã Ch4 & Database IDS Ch6) →' },
+  6: { href: '#/exams', label: 'Vào Kho 9 đề thi mẫu bấm giờ 90 phút →' }
+};
+
 export function renderDayView(container, dayNum, activeTab = 'theory') {
   const day = getDayByNumber(dayNum);
-  const validTabs = ['theory', 'quiz', 'oral', 'practice', 'checklist'];
+  const validTabs = ['theory', 'quiz', 'oral', 'checklist'];
   const tab = validTabs.includes(activeTab) ? activeTab : 'theory';
 
   let quizFilter = 'all';
@@ -26,20 +34,17 @@ export function renderDayView(container, dayNum, activeTab = 'theory') {
     const quizWrong = day.quizzes.filter((q) => state.quizAnswers[q.id] !== undefined && state.quizAnswers[q.id] !== q.answer).length;
     const quizUnanswered = day.quizzes.length - quizAnswered;
     const oralSolid = day.oral.filter((o) => state.oralStatus[o.id] === 'solid').length;
-    const labsPass = day.labs.filter((l) => state.labResults[l.id]?.passed).length;
     const checkDone = day.checklist.filter((_, i) => Boolean(state.checklists[`d${day.day}-${i}`])).length;
-    return { quizCorrect, quizAnswered, quizWrong, quizUnanswered, oralSolid, labsPass, checkDone };
+    return { quizCorrect, quizAnswered, quizWrong, quizUnanswered, oralSolid, checkDone };
   }
 
   function updateHeaderCounts() {
     const b = computeBadges();
     const qTab = container.querySelector('[data-badge="quiz"]');
     const oTab = container.querySelector('[data-badge="oral"]');
-    const pTab = container.querySelector('[data-badge="practice"]');
     const cTab = container.querySelector('[data-badge="checklist"]');
     if (qTab) qTab.textContent = `${b.quizCorrect}/${day.quizzes.length}`;
     if (oTab) oTab.textContent = `${b.oralSolid}/${day.oral.length}`;
-    if (pTab) pTab.textContent = `${b.labsPass}/${day.labs.length}`;
     if (cTab) cTab.textContent = `${b.checkDone}/${day.checklist.length}`;
 
     const fAll = container.querySelector('[data-filter-count="all"]');
@@ -122,7 +127,6 @@ export function renderDayView(container, dayNum, activeTab = 'theory') {
       btn.addEventListener('click', () => {
         const optIdx = Number(btn.dataset.opt);
         setQuizAnswer(q.id, optIdx);
-        // Inline update ONLY this card — zero page jump!
         cardEl.innerHTML = renderQuizCardInner(q, idx);
         bindQuizCardEvents(cardEl);
         updateHeaderCounts();
@@ -134,12 +138,18 @@ export function renderDayView(container, dayNum, activeTab = 'theory') {
     const state = getState();
 
     if (tab === 'theory') {
+      const pl = DAY_PRACTICE_LINKS[day.day];
       tabBody.innerHTML = day.theory.map((sec) => `
         <section class="theory-section">
           <h3>${sec.title}</h3>
           ${sec.html}
         </section>
-      `).join('');
+      `).join('') + (pl ? `
+        <div class="callout info" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <span><strong>Sẵn sàng áp dụng kiến thức Ngày ${day.day}?</strong> Chuyển sang phòng thực hành chuyên biệt tương ứng.</span>
+          <a href="${pl.href}" class="btn-primary" style="height:32px;font-size:13px;">${pl.label}</a>
+        </div>
+      ` : '');
       return;
     }
 
@@ -191,7 +201,6 @@ export function renderDayView(container, dayNum, activeTab = 'theory') {
         <div class="quiz-list" id="quiz-list"></div>
       `;
 
-      // 3D Flashcards flip bindings
       tabBody.querySelectorAll('.fc-scene').forEach((scene) => {
         const toggle = () => scene.querySelector('.fc-card').classList.toggle('is-flipped');
         scene.addEventListener('click', toggle);
@@ -211,7 +220,6 @@ export function renderDayView(container, dayNum, activeTab = 'theory') {
         e.currentTarget.textContent = allFlipped ? 'Úp tất cả' : 'Lật tất cả';
       });
 
-      // Filter pills
       tabBody.querySelectorAll('.filter-pill').forEach((pill) => {
         pill.addEventListener('click', () => {
           quizFilter = pill.dataset.filter;
@@ -220,7 +228,6 @@ export function renderDayView(container, dayNum, activeTab = 'theory') {
         });
       });
 
-      // Shuffle
       tabBody.querySelector('#btn-shuffle-quiz').addEventListener('click', () => {
         const arr = [...quizOrder];
         for (let i = arr.length - 1; i > 0; i--) {
@@ -231,7 +238,6 @@ export function renderDayView(container, dayNum, activeTab = 'theory') {
         renderQuizListOnly();
       });
 
-      // Reset day quiz
       tabBody.querySelector('#btn-reset-quiz').addEventListener('click', () => {
         resetDayQuizzes(day.quizzes.map((q) => q.id));
         quizFilter = 'all';
@@ -298,13 +304,6 @@ export function renderDayView(container, dayNum, activeTab = 'theory') {
       return;
     }
 
-    if (tab === 'practice') {
-      renderPracticeWorkspace(tabBody, day.labs, {
-        onGradeChange: () => updateHeaderCounts()
-      });
-      return;
-    }
-
     if (tab === 'checklist') {
       tabBody.innerHTML = `
         <div class="card">
@@ -359,12 +358,8 @@ export function renderDayView(container, dayNum, activeTab = 'theory') {
         <span class="segment-count" data-badge="quiz">${b.quizCorrect}/${day.quizzes.length}</span>
       </a>
       <a class="segment-btn ${tab === 'oral' ? 'active' : ''}" href="#/day/${day.day}/oral" role="tab" aria-selected="${tab === 'oral'}">
-        <span>Vấn đáp</span>
+        <span>Luyện lý thuyết</span>
         <span class="segment-count" data-badge="oral">${b.oralSolid}/${day.oral.length}</span>
-      </a>
-      <a class="segment-btn ${tab === 'practice' ? 'active' : ''}" href="#/day/${day.day}/practice" role="tab" aria-selected="${tab === 'practice'}">
-        <span>Thực hành</span>
-        <span class="segment-count" data-badge="practice">${b.labsPass}/${day.labs.length}</span>
       </a>
       <a class="segment-btn ${tab === 'checklist' ? 'active' : ''}" href="#/day/${day.day}/checklist" role="tab" aria-selected="${tab === 'checklist'}">
         <span>Checklist</span>
