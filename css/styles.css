@@ -2056,8 +2056,8 @@ body.sidebar-collapsed .main-column {
 
 .sql-editor-box {
   width: 100%;
-  min-height: 190px;
-  padding: 12px 14px;
+  min-height: 76px;
+  padding: 10px 13px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);
   background: var(--bg-surface-2);
@@ -2066,6 +2066,7 @@ body.sidebar-collapsed .main-column {
   line-height: 1.55;
   resize: vertical;
   outline: none;
+  overflow-y: auto;
 }
 
 .sql-editor-box:focus {
@@ -2202,16 +2203,37 @@ body.sidebar-collapsed .main-column {
 }
 
 .schema-editable {
-  min-height: 140px;
-  max-height: 320px;
+  min-height: 76px;
+  max-height: 360px;
   overflow-y: auto;
-  padding: 12px 14px;
+  resize: vertical;
+  padding: 10px 13px;
   font-family: var(--font-mono);
   font-size: 13.5px;
   line-height: 1.65;
   outline: none;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+.svg-trash-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--danger);
+  background: var(--bg-surface);
+  color: var(--danger);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: var(--shadow-segment);
+}
+
+.svg-trash-btn:hover {
+  background: var(--danger);
+  color: #ffffff;
 }
 
 .schema-editable:empty::before {

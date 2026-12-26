@@ -432,7 +432,41 @@ Truy vấn SQL / Nhật ký từ DBMS -> Bộ thu thập & Trích xuất đặc 
 3. Hai giai đoạn của Anomaly Database IDS:
 - Giai đoạn 1 — Đào tạo (Training): thu thập nhật ký truy vấn SQL sạch (hợp lệ, không có tấn công) của từng user/role, trích xuất đặc trưng (vai trò, loại lệnh SQL, bảng/cột, tần suất, khung giờ) và huấn luyện để lưu vào CSDL Hồ sơ hành vi bình thường (Normal Profile).
 - Giai đoạn 2 — Phát hiện (Detection): trích xuất đặc trưng của mỗi câu truy vấn SQL mới rồi so sánh với Hồ sơ hành vi bình thường tương ứng; nếu độ lệch vượt ngưỡng cho phép thì gắn cờ bất thường để cảnh báo hoặc chặn kịp thời.`,
-      solutionHtml: `<p><strong>Đáp án chuẩn:</strong> So sánh đủ Misuse vs Anomaly, trình bày kiến trúc kết hợp 2 nhánh song song và giải thích chuẩn 2 giai đoạn Đào tạo (log SQL sạch → Normal Profile) & Phát hiện (đối chiếu ngưỡng → cảnh báo/chặn).</p>`
+      solutionHtml: `
+        <p><strong>Sơ đồ mẫu 1 — Kiến trúc Database IDS kết hợp (Lạm dụng + Bất thường):</strong></p>
+        <svg viewBox="0 0 580 185" style="width:100%;height:auto;display:block;margin:6px 0 12px;background:var(--bg-surface);border:1px solid var(--border-hairline);border-radius:10px;" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="ids-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--text-primary)"/></marker></defs>
+          <rect x="14" y="16" width="120" height="36" rx="8" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.3"/><text x="74" y="38" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-primary)">User / DBMS Log</text>
+          <line x1="134" y1="34" x2="180" y2="34" stroke="var(--text-primary)" stroke-width="1.4" marker-end="url(#ids-a)"/>
+          <rect x="184" y="16" width="212" height="36" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="290" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">Thu thập &amp; Trích xuất đặc trưng</text>
+          <line x1="230" y1="52" x2="155" y2="82" stroke="var(--text-primary)" stroke-width="1.4" marker-end="url(#ids-a)"/>
+          <line x1="350" y1="52" x2="425" y2="82" stroke="var(--text-primary)" stroke-width="1.4" marker-end="url(#ids-a)"/>
+          <rect x="30" y="84" width="235" height="38" rx="8" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.3"/><text x="147" y="100" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-primary)">Phát hiện Lạm dụng (Misuse)</text><text x="147" y="114" text-anchor="middle" font-size="9.5" fill="var(--text-secondary)">↔ CSDL Mẫu chữ ký tấn công</text>
+          <rect x="315" y="84" width="235" height="38" rx="8" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.3"/><text x="432" y="100" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-primary)">Phát hiện Bất thường (Anomaly)</text><text x="432" y="114" text-anchor="middle" font-size="9.5" fill="var(--text-secondary)">↔ CSDL Hồ sơ hành vi bình thường</text>
+          <line x1="155" y1="122" x2="245" y2="144" stroke="var(--text-primary)" stroke-width="1.4" marker-end="url(#ids-a)"/>
+          <line x1="425" y1="122" x2="335" y2="144" stroke="var(--text-primary)" stroke-width="1.4" marker-end="url(#ids-a)"/>
+          <rect x="170" y="144" width="240" height="32" rx="8" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.4"/><text x="290" y="164" text-anchor="middle" font-size="11" font-weight="700" fill="var(--success)">Tổng hợp &amp; Ra quyết định (Cho phép / Cảnh báo / Chặn)</text>
+        </svg>
+        <p><strong>Sơ đồ mẫu 2 — Hai giai đoạn của Anomaly Database IDS (Đào tạo &amp; Phát hiện):</strong></p>
+        <svg viewBox="0 0 580 118" style="width:100%;height:auto;display:block;margin:6px 0 10px;background:var(--bg-surface);border:1px solid var(--border-hairline);border-radius:10px;" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="ids-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--text-primary)"/></marker></defs>
+          <text x="14" y="20" font-size="10.5" font-weight="700" fill="var(--accent)">(1) ĐÀO TẠO:</text>
+          <rect x="100" y="7" width="115" height="28" rx="6" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.2"/><text x="157" y="25" text-anchor="middle" font-size="10" fill="var(--text-primary)">Log SQL sạch</text>
+          <line x1="215" y1="21" x2="245" y2="21" stroke="var(--text-primary)" stroke-width="1.3" marker-end="url(#ids-b)"/>
+          <rect x="248" y="7" width="128" height="28" rx="6" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.2"/><text x="312" y="25" text-anchor="middle" font-size="10" fill="var(--text-primary)">Trích đặc trưng &amp; Học</text>
+          <line x1="376" y1="21" x2="406" y2="21" stroke="var(--text-primary)" stroke-width="1.3" marker-end="url(#ids-b)"/>
+          <rect x="409" y="7" width="156" height="28" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/><text x="487" y="25" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent)">CSDL Hồ sơ bình thường</text>
+
+          <text x="14" y="84" font-size="10.5" font-weight="700" fill="var(--success)">(2) PHÁT HIỆN:</text>
+          <rect x="100" y="70" width="115" height="28" rx="6" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.2"/><text x="157" y="88" text-anchor="middle" font-size="10" fill="var(--text-primary)">Truy vấn SQL mới</text>
+          <line x1="215" y1="84" x2="245" y2="84" stroke="var(--text-primary)" stroke-width="1.3" marker-end="url(#ids-b)"/>
+          <rect x="248" y="70" width="128" height="28" rx="6" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.2"/><text x="312" y="88" text-anchor="middle" font-size="10" fill="var(--text-primary)">Trích đặc trưng &amp; So</text>
+          <line x1="487" y1="35" x2="312" y2="68" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#ids-b)"/>
+          <line x1="376" y1="84" x2="406" y2="84" stroke="var(--text-primary)" stroke-width="1.3" marker-end="url(#ids-b)"/>
+          <rect x="409" y="70" width="156" height="28" rx="6" fill="var(--warning-soft)" stroke="var(--warning)" stroke-width="1.4"/><text x="487" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="var(--warning)">Lệch &gt; ngưỡng → Cảnh báo</text>
+        </svg>
+        <p><strong>Đáp án chuẩn:</strong> So sánh đủ Misuse vs Anomaly, trình bày kiến trúc kết hợp 2 nhánh song song và giải thích chuẩn 2 giai đoạn Đào tạo (log SQL sạch → Normal Profile) &amp; Phát hiện (đối chiếu ngưỡng → cảnh báo/chặn).</p>
+      `
     }
   ],
   checklist: [

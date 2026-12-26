@@ -302,7 +302,7 @@ export function renderPracticeSystemR(container) {
 
           <div class="card" style="padding:16px 18px;">
             <h3 class="card-title" style="margin-bottom:8px;">Giải thích quá trình thu hồi (Ý b)</h3>
-            <textarea id="sr-note" class="sql-editor-box" style="min-height:110px;" placeholder="Ghi thứ tự sắp xếp nhãn t và giải thích quyền giữ lại / mất đi cho từng nút...">${(data.note || '').replace(/</g, '&lt;')}</textarea>
+            <textarea id="sr-note" class="sql-editor-box" rows="3" placeholder="Ghi thứ tự sắp xếp nhãn t và giải thích quyền giữ lại / mất đi cho từng nút...">${(data.note || '').replace(/</g, '&lt;')}</textarea>
           </div>
 
           ${showAnswerSvg ? `
@@ -396,7 +396,14 @@ export function renderPracticeSystemR(container) {
       render();
     });
 
-    container.querySelector('#sr-note').addEventListener('input', (e) => {
+    const noteTa = container.querySelector('#sr-note');
+    const growNote = () => {
+      noteTa.style.height = 'auto';
+      noteTa.style.height = `${Math.max(76, noteTa.scrollHeight + 4)}px`;
+    };
+    growNote();
+    noteTa.addEventListener('input', (e) => {
+      growNote();
       const data = getCanvasData();
       setCanvasData({ ...data, note: e.target.value });
     });

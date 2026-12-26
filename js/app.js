@@ -264,22 +264,19 @@ function route() {
     mainEl.classList.toggle('wide-layout', true);
     topbarTitleEl.textContent = 'Thực hành · Tự luận mở';
     highlightNav('practice-essay');
-    // Prioritize open-ended theoretical essays first (Ch4, Ch6, DBMS vs OS, Traps), followed by all essay labs
+    // ONLY open-ended theoretical essays (no duplicates from System R / ER / SDB / BLP / Cell Suppression tabs!)
     const all = getAllLabs();
-    const priorityIds = ['lab-d5-1', 'lab-d5-2', 'lab-d3-3', 'lab-d2-3', 'lab-d6-1'];
-    const ordered = [
-      ...priorityIds.map((id) => all.find((l) => l.id === id)).filter(Boolean),
-      ...all.filter((l) => !priorityIds.includes(l.id))
-    ];
+    const openIds = ['lab-d5-1', 'lab-d5-2', 'lab-d3-3', 'lab-d2-3', 'lab-d6-1'];
+    const openOnly = openIds.map((id) => all.find((l) => l.id === id)).filter(Boolean);
     mainEl.innerHTML = `
       <div class="page-header">
-        <h1 class="page-title">Thực hành — Tự luận mở (Ch4, Ch6 &amp; Tổng hợp)</h1>
-        <p class="page-subtitle">Khung soạn tự luận Split-pane kéo dãn · Chấm tự động theo rubric · Giữ Ctrl + lăn chuột để chỉnh cỡ chữ</p>
+        <h1 class="page-title">Thực hành — Tự luận mở (Ch4, Ch6 &amp; Lý thuyết)</h1>
+        <p class="page-subtitle">5 chuyên đề tự luận lý thuyết trọng tâm kèm sơ đồ mẫu · Các bài vẽ sơ đồ, SQL, ma trận &amp; giấu ô đã tách sang tab chuyên biệt</p>
       </div>
       ${practiceTabsBarHtml('essay')}
       <div id="practice-full-host"></div>
     `;
-    renderPracticeWorkspace(mainEl.querySelector('#practice-full-host'), ordered, {
+    renderPracticeWorkspace(mainEl.querySelector('#practice-full-host'), openOnly, {
       initialLabId: params.get('lab')
     });
     window.scrollTo({ top: 0, behavior: 'instant' });

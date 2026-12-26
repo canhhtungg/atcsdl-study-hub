@@ -521,7 +521,33 @@ Phần B — So sánh kỹ thuật chống suy diễn:
 2. Hai kỹ thuật Gây nhiễu dữ liệu:
 - Gây nhiễu cố định: tạo sẵn một bản CSDL đã cộng nhiễu x' = x + e một lần trước khi phục vụ; truy vấn nhanh, chống hỏi lặp nhưng chỉ áp dụng thuộc tính số.
 - Gây nhiễu dựa vào truy vấn: không tạo CSDL nhiễu mới, mỗi khi có truy vấn áp hàm f_C trực tiếp lên X(C); tốn hiệu năng hơn và kết quả dao động theo từng lần hỏi.`,
-      solutionHtml: `<p><strong>Đáp án chuẩn:</strong> <code>q1 = x4+x5+x6 = 12700</code>, <code>q2 = x5+x6 = 7700</code> ⇒ <code>x4 = 5000</code>. Nêu đủ 2 cặp so sánh: Hạn chế vs Gây nhiễu, và Gây nhiễu cố định vs Theo truy vấn.</p>`
+      solutionHtml: `
+        <p><strong>Sơ đồ mẫu — Phân biệt 2 kỹ thuật Gây nhiễu dữ liệu &amp; Gây nhiễu đầu ra:</strong></p>
+        <svg viewBox="0 0 580 148" style="width:100%;height:auto;display:block;margin:6px 0 10px;background:var(--bg-surface);border:1px solid var(--border-hairline);border-radius:10px;" xmlns="http://www.w3.org/2000/svg">
+          <defs><marker id="gn-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 L10 5 L0 9 z" fill="var(--text-primary)"/></marker></defs>
+          <text x="12" y="25" font-size="10" font-weight="700" fill="var(--accent)">Cố định:</text>
+          <rect x="92" y="10" width="90" height="24" rx="6" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.2"/><text x="137" y="26" text-anchor="middle" font-size="10" fill="var(--text-primary)">CSDL gốc</text>
+          <line x1="182" y1="22" x2="226" y2="22" stroke="var(--text-primary)" stroke-width="1.2" marker-end="url(#gn-a)"/><text x="204" y="16" text-anchor="middle" font-size="9" fill="var(--text-secondary)">+ e_i</text>
+          <rect x="229" y="10" width="142" height="24" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="300" y="26" text-anchor="middle" font-size="10" font-weight="600" fill="var(--accent)">CSDL đã gây nhiễu</text>
+          <line x1="371" y1="22" x2="415" y2="22" stroke="var(--text-primary)" stroke-width="1.2" marker-end="url(#gn-a)"/>
+          <rect x="418" y="10" width="146" height="24" rx="6" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.2"/><text x="491" y="26" text-anchor="middle" font-size="10" fill="var(--text-primary)">Truy vấn → Kết quả</text>
+
+          <text x="12" y="75" font-size="10" font-weight="700" fill="var(--success)">Theo TV:</text>
+          <rect x="92" y="60" width="90" height="24" rx="6" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.2"/><text x="137" y="76" text-anchor="middle" font-size="10" fill="var(--text-primary)">CSDL gốc</text>
+          <line x1="182" y1="72" x2="226" y2="72" stroke="var(--text-primary)" stroke-width="1.2" marker-end="url(#gn-a)"/><text x="204" y="66" text-anchor="middle" font-size="9" fill="var(--text-secondary)">X(C)</text>
+          <rect x="229" y="60" width="142" height="24" rx="6" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.3"/><text x="300" y="76" text-anchor="middle" font-size="10" font-weight="600" fill="var(--success)">Hàm nhiễu f_C(x_ij)</text>
+          <line x1="371" y1="72" x2="415" y2="72" stroke="var(--text-primary)" stroke-width="1.2" marker-end="url(#gn-a)"/>
+          <rect x="418" y="60" width="146" height="24" rx="6" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.2"/><text x="491" y="76" text-anchor="middle" font-size="10" fill="var(--text-primary)">Kết quả đã nhiễu</text>
+
+          <text x="12" y="125" font-size="10" font-weight="700" fill="var(--warning)">Đầu ra:</text>
+          <rect x="92" y="110" width="90" height="24" rx="6" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.2"/><text x="137" y="126" text-anchor="middle" font-size="10" fill="var(--text-primary)">CSDL gốc</text>
+          <line x1="182" y1="122" x2="226" y2="122" stroke="var(--text-primary)" stroke-width="1.2" marker-end="url(#gn-a)"/>
+          <rect x="229" y="110" width="142" height="24" rx="6" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.2"/><text x="300" y="126" text-anchor="middle" font-size="10" fill="var(--text-primary)">Tính thống kê đúng</text>
+          <line x1="371" y1="122" x2="415" y2="122" stroke="var(--text-primary)" stroke-width="1.2" marker-end="url(#gn-a)"/>
+          <rect x="418" y="110" width="146" height="24" rx="6" fill="var(--warning-soft)" stroke="var(--warning)" stroke-width="1.3"/><text x="491" y="126" text-anchor="middle" font-size="10" font-weight="600" fill="var(--warning)">Làm tròn / Thêm nhiễu</text>
+        </svg>
+        <p><strong>Đáp án chuẩn:</strong> <code>q1 = x4+x5+x6 = 12700</code>, <code>q2 = x5+x6 = 7700</code> ⇒ <code>x4 = 5000</code>. Nêu đủ 2 cặp so sánh: Hạn chế vs Gây nhiễu, và Gây nhiễu cố định vs Theo truy vấn.</p>
+      `
     }
   ],
   checklist: [

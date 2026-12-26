@@ -108,13 +108,24 @@ export function buildERSvgMarkup(entities, relations, options = {}) {
         <circle cx="${c2x.toFixed(1)}" cy="${c2y.toFixed(1)}" r="10" fill="var(--bg-surface)" stroke="${stroke}" stroke-width="1.2" />
         <text data-card-right="${r.id}" x="${c2x.toFixed(1)}" y="${(c2y + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${stroke}">${esc(rightCard)}</text>
         ${isSel ? `
-          <foreignObject x="${(mx - 34).toFixed(1)}" y="${(my - 13).toFixed(1)}" width="68" height="26">
+          <foreignObject x="${(mx - 12).toFixed(1)}" y="${(my - 40).toFixed(1)}" width="24" height="24">
+            <button
+              xmlns="http://www.w3.org/1999/xhtml"
+              type="button"
+              id="er-inline-del-rel"
+              class="svg-trash-btn"
+              title="Xóa đường nối này"
+              aria-label="Xóa đường nối"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+            </button>
+          </foreignObject>
+          <foreignObject x="${(mx - 32).toFixed(1)}" y="${(my - 13).toFixed(1)}" width="64" height="26">
             <input
               xmlns="http://www.w3.org/1999/xhtml"
               id="er-inline-card-input"
               type="text"
               value="${esc(r.card || '')}"
-              placeholder="1n, nm"
               style="width:100%;height:100%;box-sizing:border-box;border-radius:13px;border:1.8px solid var(--accent);background:var(--bg-surface);color:var(--text-primary);text-align:center;font-family:var(--font-mono);font-size:11.5px;font-weight:700;outline:none;padding:0 4px;"
             />
           </foreignObject>
@@ -226,7 +237,6 @@ export function renderPracticeERSql(container) {
     const data = getData();
     const usedIds = new Set(data.entities.map((e) => e.id));
     const selEnt = data.entities.find((e) => e.id === selectedEntityId) || null;
-    const selRel = data.relations.find((r) => r.id === selectedRelId) || null;
     const initialSchemaHtml = data.schemaHtml || (data.schemaText ? esc(data.schemaText).replace(/\n/g, '<br>') : '');
 
     container.innerHTML = `
@@ -308,21 +318,6 @@ export function renderPracticeERSql(container) {
           </div>
         ` : ''}
 
-        ${selRel ? `
-          <div class="edge-inspector">
-            <strong>Quan hệ ${esc(selRel.from)} ↔ ${esc(selRel.to)}:</strong>
-            <label style="display:inline-flex;align-items:center;gap:5px;">
-              <span>Loại quan hệ (11, 1n, n1, nm):</span>
-              <input id="er-rel-card" type="text" value="${esc(selRel.card || '')}" placeholder="11, 1n, n1, nm" style="height:28px;width:118px;padding:0 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-surface);font-family:var(--font-mono);font-size:12.5px;" />
-            </label>
-            <label style="display:inline-flex;align-items:center;gap:5px;">
-              <span>Tên / Thuộc tính QH:</span>
-              <input id="er-rel-label" type="text" value="${esc(selRel.label || '')}" placeholder="VD: Diem (LanThi, DiemThi)" style="height:28px;width:190px;padding:0 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-surface);font-size:12.5px;" />
-            </label>
-            <button type="button" class="btn-danger-sm" id="er-del-rel" style="margin-left:auto;height:28px;">Xóa đường nối</button>
-          </div>
-        ` : ''}
-
         <div style="padding:14px 16px;border-top:1px solid var(--border-hairline);">
           <div class="check-side-grid">
             <div>
@@ -378,7 +373,7 @@ export function renderPracticeERSql(container) {
         <h3 class="card-title">Ý b — Viết câu lệnh SQL tạo bảng</h3>
         <p class="muted" style="margin-top:0;font-size:13.5px;">${ex.sqlPrompt}</p>
         <div class="check-side-grid">
-          <textarea id="er-sql-ta" class="sql-editor-box" style="min-height:230px;" spellcheck="false" placeholder="CREATE TABLE ...">${esc(data.sqlText)}</textarea>
+          <textarea id="er-sql-ta" class="sql-editor-box" rows="3" spellcheck="false" placeholder="CREATE TABLE ...">${esc(data.sqlText)}</textarea>
           <div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
               <button type="button" class="btn-primary" id="btn-check-sql" style="height:32px;font-size:12.5px;">Kiểm tra SQL</button>
@@ -396,7 +391,7 @@ export function renderPracticeERSql(container) {
         <h3 class="card-title">Ý c — Câu hỏi mở: Thiết kế an toàn CSDL</h3>
         <p class="muted" style="margin-top:0;font-size:13.5px;">${ex.openPrompt}</p>
         <div class="check-side-grid">
-          <textarea id="er-open-ta" class="sql-editor-box" style="min-height:190px;" placeholder="Trình bày giải pháp thiết kế an toàn cho CSDL trên...">${esc(data.openText)}</textarea>
+          <textarea id="er-open-ta" class="sql-editor-box" rows="3" placeholder="Trình bày giải pháp thiết kế an toàn cho CSDL trên...">${esc(data.openText)}</textarea>
           <div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
               <button type="button" class="btn-primary" id="btn-check-open" style="height:32px;font-size:12.5px;">Kiểm tra &amp; Xem đáp án tham khảo</button>
@@ -585,7 +580,7 @@ export function renderPracticeERSql(container) {
     svgEl.querySelectorAll('.er-rel-group').forEach((g) => {
       g.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (e.target && e.target.id === 'er-inline-card-input') return;
+        if (e.target && (e.target.id === 'er-inline-card-input' || e.target.closest?.('#er-inline-del-rel'))) return;
         selectedRelId = g.dataset.relId;
         selectedEntityId = null;
         connectFrom = null;
@@ -642,15 +637,14 @@ export function renderPracticeERSql(container) {
     }
 
     if (selectedRelId) {
-      const cardInp = container.querySelector('#er-rel-card');
       const inlineCardInp = container.querySelector('#er-inline-card-input');
-      const labelInp = container.querySelector('#er-rel-label');
+      const inlineDelBtn = container.querySelector('#er-inline-del-rel');
 
-      const updateRelCardLive = (rawVal, source) => {
+      inlineCardInp?.addEventListener('input', () => {
         const data = getData();
         const rel = data.relations.find((r) => r.id === selectedRelId);
         if (!rel) return;
-        const norm = normalizeTypedCard(rawVal);
+        const norm = normalizeTypedCard(inlineCardInp.value);
         rel.card = norm;
         setData(data);
 
@@ -659,12 +653,8 @@ export function renderPracticeERSql(container) {
         const rNode = svgEl.querySelector(`[data-card-right="${selectedRelId}"]`);
         if (lNode) lNode.textContent = l;
         if (rNode) rNode.textContent = r;
+      });
 
-        if (source === 'inline' && cardInp) cardInp.value = norm;
-        if (source === 'bar' && inlineCardInp) inlineCardInp.value = norm;
-      };
-
-      inlineCardInp?.addEventListener('input', () => updateRelCardLive(inlineCardInp.value, 'inline'));
       inlineCardInp?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === 'Escape') {
           e.preventDefault();
@@ -675,18 +665,9 @@ export function renderPracticeERSql(container) {
       inlineCardInp?.addEventListener('pointerdown', (e) => e.stopPropagation());
       inlineCardInp?.addEventListener('click', (e) => e.stopPropagation());
 
-      cardInp?.addEventListener('input', () => updateRelCardLive(cardInp.value, 'bar'));
-
-      labelInp?.addEventListener('input', () => {
-        const data = getData();
-        const rel = data.relations.find((r) => r.id === selectedRelId);
-        if (rel) {
-          rel.label = labelInp.value;
-          setData(data);
-        }
-      });
-
-      container.querySelector('#er-del-rel')?.addEventListener('click', () => {
+      inlineDelBtn?.addEventListener('pointerdown', (e) => e.stopPropagation());
+      inlineDelBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
         const data = getData();
         data.relations = data.relations.filter((r) => r.id !== selectedRelId);
         selectedRelId = null;
@@ -727,11 +708,24 @@ export function renderPracticeERSql(container) {
       }
     });
 
-    container.querySelector('#er-sql-ta').addEventListener('input', (e) => {
+    const autoGrow = (el) => {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(76, el.scrollHeight + 4)}px`;
+    };
+
+    const sqlTa = container.querySelector('#er-sql-ta');
+    const openTa = container.querySelector('#er-open-ta');
+    autoGrow(sqlTa);
+    autoGrow(openTa);
+
+    sqlTa.addEventListener('input', (e) => {
+      autoGrow(sqlTa);
       const data = getData();
       setData({ ...data, sqlText: e.target.value });
     });
-    container.querySelector('#er-open-ta').addEventListener('input', (e) => {
+    openTa.addEventListener('input', (e) => {
+      autoGrow(openTa);
       const data = getData();
       setData({ ...data, openText: e.target.value });
     });

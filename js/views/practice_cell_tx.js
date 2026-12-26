@@ -149,7 +149,7 @@ export function renderPracticeCellTx(container) {
         <h3 class="card-title">Bài 2 — Viết SQL Giao dịch chuyển 500 từ <code>account_A</code> sang <code>account_B</code></h3>
         <p class="muted" style="margin-top:0;font-size:13.5px;">Yêu cầu tuân thủ nguyên tắc <em>all or nothing</em> (gồm 3 thao tác: trừ A, cộng B, ghi bảng <code>journal</code>; thành công thì <code>COMMIT</code>, lỗi thì <code>ROLLBACK</code>).</p>
         <div class="check-side-grid">
-          <textarea id="tx-sql-ta" class="sql-editor-box" style="min-height:190px;" spellcheck="false" placeholder="START TRANSACTION;&#10;UPDATE account_A ...;&#10;UPDATE account_B ...;&#10;INSERT INTO journal ...;&#10;COMMIT WORK; -- hoặc ROLLBACK nếu lỗi">${txDraft.replace(/</g, '&lt;')}</textarea>
+          <textarea id="tx-sql-ta" class="sql-editor-box" rows="3" spellcheck="false" placeholder="START TRANSACTION;&#10;UPDATE account_A ...;&#10;COMMIT WORK; -- hoặc ROLLBACK nếu lỗi">${txDraft.replace(/</g, '&lt;')}</textarea>
           <div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <button type="button" class="btn-primary" id="btn-tx-check" style="height:32px;font-size:12.5px;">Kiểm tra SQL Giao dịch</button>
@@ -173,7 +173,13 @@ export function renderPracticeCellTx(container) {
                 ` : ''}
               </div>
             ` : ''}
-            ${showTxAns ? `<pre style="white-space:pre-wrap;margin-top:10px;"><code>${TX_SAMPLE}</code></pre>` : ''}
+            ${showTxAns ? `
+              <div class="lab-drawer">
+                <h4>Đáp án SQL chuẩn &amp; Tóm tắt 8 cơ chế toàn vẹn / 5 bước giao dịch</h4>
+                <pre style="white-space:pre-wrap;margin:0 0 8px;"><code>${TX_SAMPLE}</code></pre>
+                <div class="muted" style="font-size:12.5px;"><strong>8 cơ chế toàn vẹn tích hợp DBMS:</strong> Data Type · <code>NOT NULL</code> (<code>NULL ≠ 0, ≠ ""</code>) · <code>DEFAULT</code> · <code>IDENTITY</code> · <code>Constraints</code> (PK/FK/UNIQUE/CHECK) · <code>Rules</code> · <code>Triggers</code> · <code>Indexes</code>.<br/><strong>5 bước giao dịch:</strong> <code>START/BEGIN</code> → DML → Kiểm tra lỗi → <code>COMMIT</code> (thành công) / <code>ROLLBACK</code> (lỗi).</div>
+              </div>
+            ` : ''}
           </div>
         </div>
       </section>
@@ -208,7 +214,14 @@ export function renderPracticeCellTx(container) {
       render();
     });
 
-    container.querySelector('#tx-sql-ta').addEventListener('input', (e) => {
+    const txTa = container.querySelector('#tx-sql-ta');
+    const growTx = () => {
+      txTa.style.height = 'auto';
+      txTa.style.height = `${Math.max(76, txTa.scrollHeight + 4)}px`;
+    };
+    growTx();
+    txTa.addEventListener('input', (e) => {
+      growTx();
       txDraft = e.target.value;
       try { localStorage.setItem('atcsdl_tx_draft_v1', txDraft); } catch {}
     });

@@ -66,6 +66,44 @@ function normStamp(str) {
   return normalizeText(str).replace(/\s+/g, '');
 }
 
+const TFE_SVG_DIAGRAM = `
+<svg viewBox="0 0 640 205" style="width:100%;max-width:640px;height:auto;display:block;margin:8px 0 10px;background:var(--bg-surface);border:1px solid var(--border-hairline);border-radius:10px;" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="tfe-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1 L10 5 L0 9 z" fill="var(--text-primary)" />
+    </marker>
+  </defs>
+  <rect x="14" y="24" width="126" height="44" rx="8" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.4"/>
+  <text x="77" y="44" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--text-primary)">User mức cao</text>
+  <text x="77" y="59" text-anchor="middle" font-size="10" fill="var(--text-secondary)">Giao diện không tin cậy</text>
+
+  <rect x="14" y="132" width="126" height="44" rx="8" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.4"/>
+  <text x="77" y="152" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--text-primary)">User mức thấp</text>
+  <text x="77" y="167" text-anchor="middle" font-size="10" fill="var(--text-secondary)">Giao diện không tin cậy</text>
+
+  <line x1="140" y1="46" x2="205" y2="82" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#tfe-arr)" marker-start="url(#tfe-arr)"/>
+  <line x1="140" y1="154" x2="205" y2="118" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#tfe-arr)" marker-start="url(#tfe-arr)"/>
+
+  <rect x="208" y="42" width="186" height="116" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
+  <text x="301" y="64" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--accent)">Bộ lọc tin cậy (TFE)</text>
+  <rect x="222" y="76" width="158" height="68" rx="8" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="1.2"/>
+  <text x="301" y="96" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-primary)">Bộ phận mật mã (giữ khóa K)</text>
+  <text x="301" y="114" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">Lưu: Gắn tem E_K(DL + Nhãn)</text>
+  <text x="301" y="131" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">Đọc: Kiểm tra tem &amp; lọc BLP</text>
+
+  <line x1="394" y1="84" x2="452" y2="84" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#tfe-arr)"/>
+  <text x="423" y="77" text-anchor="middle" font-size="9.5" fill="var(--text-secondary)">Lưu trữ</text>
+  <line x1="452" y1="116" x2="394" y2="116" stroke="var(--text-primary)" stroke-width="1.5" marker-end="url(#tfe-arr)"/>
+  <text x="423" y="131" text-anchor="middle" font-size="9.5" fill="var(--text-secondary)">Phản hồi</text>
+
+  <rect x="456" y="42" width="168" height="116" rx="10" fill="var(--bg-surface-2)" stroke="var(--text-primary)" stroke-width="1.5"/>
+  <text x="540" y="68" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-primary)">Untrusted DBMS</text>
+  <rect x="472" y="84" width="136" height="58" rx="8" fill="var(--bg-surface)" stroke="var(--border-strong)" stroke-width="1.2"/>
+  <text x="540" y="106" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-primary)">CSDL lưu trữ</text>
+  <text x="540" y="124" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">(Dữ liệu + Nhãn + Tem)</text>
+</svg>
+`;
+
 const INTEGRITY_RUBRIC = [
   { id: 'i1', label: 'Nêu vai trò TFE nắm giữ độc quyền khóa bí mật để gắn tem và kiểm tra tem', required: true, weight: 3, matchAll: [['tfe'], ['khoa bi mat', 'giu khoa', 'doc quyen']] },
   { id: 'i2', label: 'Mô tả quy trình đối chiếu (giải mã/tính lại tem từ dữ liệu + nhãn nhận được)', required: true, weight: 4, matchAll: [['doi chieu', 'so sanh', 'giai ma', 'kiem tra tem'], ['nhan']] },
@@ -300,7 +338,7 @@ export function renderPracticeBlpIl(container) {
       <section class="card">
         <h3 class="card-title">Ý c — Giải thích hoạt động TFE &amp; Kiểm tra tính toàn vẹn</h3>
         <div class="check-side-grid">
-          <textarea id="il-essay-ta" class="sql-editor-box" style="min-height:160px;" placeholder="Trình bày vai trò TFE giữ độc quyền khóa bí mật, cách kiểm tra tem khi truy xuất và phát hiện sửa/tráo...">${d.essay.replace(/</g, '&lt;')}</textarea>
+          <textarea id="il-essay-ta" class="sql-editor-box" rows="3" placeholder="Trình bày vai trò TFE giữ độc quyền khóa bí mật, cách kiểm tra tem khi truy xuất và phát hiện sửa/tráo...">${d.essay.replace(/</g, '&lt;')}</textarea>
           <div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <button type="button" class="btn-primary" id="btn-il-check-essay" style="height:32px;font-size:12.5px;">Kiểm tra &amp; Xem đáp án</button>
@@ -325,7 +363,8 @@ export function renderPracticeBlpIl(container) {
             ` : ''}
             ${showIlAns ? `
               <div class="lab-drawer">
-                <h4>Đáp án tham khảo</h4>
+                <h4>Sơ đồ kiến trúc Integrity Lock (TFE) &amp; Đáp án tham khảo</h4>
+                ${TFE_SVG_DIAGRAM}
                 <pre style="white-space:pre-wrap;margin:0;"><code>${ex.integritySample}</code></pre>
               </div>
             ` : ''}
@@ -403,7 +442,14 @@ export function renderPracticeBlpIl(container) {
       render();
     });
 
-    container.querySelector('#il-essay-ta').addEventListener('input', (e) => {
+    const ilTa = container.querySelector('#il-essay-ta');
+    const growIl = () => {
+      ilTa.style.height = 'auto';
+      ilTa.style.height = `${Math.max(76, ilTa.scrollHeight + 4)}px`;
+    };
+    growIl();
+    ilTa.addEventListener('input', (e) => {
+      growIl();
       d.essay = e.target.value;
     });
     container.querySelector('#btn-il-check-essay').addEventListener('click', () => {

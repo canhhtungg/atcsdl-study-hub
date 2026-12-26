@@ -192,7 +192,7 @@ export function renderPracticeSDB(container) {
       <section class="card">
         <h3 class="card-title">Ý c — Viết chuỗi câu lệnh SQL tính Count(C) và Sum(Luong, C)</h3>
         <div class="check-side-grid">
-          <textarea id="sdb-sql-ta" class="sql-editor-box" style="min-height:200px;" spellcheck="false" placeholder="SELECT COUNT(*) FROM NhanVien WHERE ...;&#10;SELECT COUNT(*) FROM NhanVien WHERE ... AND NOT (...);&#10;SELECT SUM(Luong) FROM NhanVien WHERE ...;&#10;SELECT SUM(Luong) FROM NhanVien WHERE ... AND NOT (...);">${esc(d.sql)}</textarea>
+          <textarea id="sdb-sql-ta" class="sql-editor-box" rows="3" spellcheck="false" placeholder="SELECT COUNT(*) FROM NhanVien WHERE ...;&#10;SELECT SUM(Luong) FROM NhanVien WHERE ...;">${esc(d.sql)}</textarea>
           <div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <button type="button" class="btn-primary" id="btn-check-sdb-sql" style="height:32px;font-size:12.5px;">Kiểm tra SQL</button>
@@ -220,9 +220,10 @@ export function renderPracticeSDB(container) {
             ` : ''}
             ${showAns ? `
               <div class="lab-drawer">
-                <h4>Lời giải &amp; SQL chuẩn</h4>
+                <h4>Lời giải &amp; SQL chuẩn (kèm đối chiếu Kiểu 2)</h4>
                 <pre style="white-space:pre-wrap;margin:0 0 8px;"><code>${esc(ex.sampleAnalysis)}</code></pre>
-                <pre style="white-space:pre-wrap;margin:0;"><code>${esc(ex.sampleSql)}</code></pre>
+                <pre style="white-space:pre-wrap;margin:0 0 8px;"><code>${esc(ex.sampleSql)}</code></pre>
+                <div class="muted" style="font-size:12.5px;"><strong>Nhắc nhanh Kiểu 2 (General Tracker):</strong> Chọn <code>T</code> thỏa <code>|T|, |¬T| ∈ [${ex.k}, ${maxAllowed}]</code> → <code>Q(D) = Q(T) + Q(¬T)</code> → <code>Q(C) = Q(C ∨ T) + Q(C ∨ ¬T) - Q(D)</code>.</div>
               </div>
             ` : ''}
           </div>
@@ -250,8 +251,18 @@ export function renderPracticeSDB(container) {
       });
     };
 
+    const sdbSqlTa = container.querySelector('#sdb-sql-ta');
+    const growSql = () => {
+      sdbSqlTa.style.height = 'auto';
+      sdbSqlTa.style.height = `${Math.max(76, sdbSqlTa.scrollHeight + 4)}px`;
+    };
+    growSql();
+
     ['#sdb-in-a', '#sdb-in-t', '#sdb-in-cc', '#sdb-in-sum', '#sdb-sql-ta'].forEach((sel) => {
-      container.querySelector(sel).addEventListener('input', syncInputs);
+      container.querySelector(sel).addEventListener('input', () => {
+        growSql();
+        syncInputs();
+      });
     });
 
     container.querySelector('#btn-check-sdb-num').addEventListener('click', () => {
