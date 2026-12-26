@@ -29,6 +29,7 @@ export function renderPracticeWorkspace(container, labs, options = {}) {
 
   let activeLabId = (initialLabId && labs.some((l) => l.id === initialLabId)) ? initialLabId : labs[0].id;
   let expanded = false;
+  let showRubric = false;
   let showHints = false;
   let showSolution = false;
   let lastGrade = null;
@@ -70,16 +71,24 @@ export function renderPracticeWorkspace(container, labs, options = {}) {
 
           <div class="lab-prompt">${lab.promptHtml}</div>
 
-          <div class="lab-drawer">
-            <h4>Tiêu chí chấm tự luận (${lab.rubric.length} ý trọng tâm)</h4>
-            <ul class="rubric-list">
-              ${criteria.map((c) => {
-                const cls = c.hit === true ? 'hit' : c.hit === false ? 'miss' : '';
-                const icon = c.hit === true ? '✓' : c.hit === false ? '✗' : '•';
-                return `<li class="rubric-item ${cls}"><span class="rubric-icon">${icon}</span><span>${escapeHtml(c.label)}</span></li>`;
-              }).join('')}
-            </ul>
+          <div style="margin-top:12px;">
+            <button type="button" class="btn-secondary-sm" id="btn-toggle-rubric">
+              ${showRubric ? 'Ẩn tiêu chí chấm tự luận' : `Xem tiêu chí chấm (${lab.rubric.length} ý)`}
+            </button>
           </div>
+
+          ${showRubric ? `
+            <div class="lab-drawer">
+              <h4>Tiêu chí chấm tự luận (${lab.rubric.length} ý trọng tâm)</h4>
+              <ul class="rubric-list">
+                ${criteria.map((c) => {
+                  const cls = c.hit === true ? 'hit' : c.hit === false ? 'miss' : '';
+                  const icon = c.hit === true ? '✓' : c.hit === false ? '✗' : '•';
+                  return `<li class="rubric-item ${cls}"><span class="rubric-icon">${icon}</span><span>${escapeHtml(c.label)}</span></li>`;
+                }).join('')}
+              </ul>
+            </div>
+          ` : ''}
 
           ${showHints ? `
             <div class="lab-drawer">
@@ -164,10 +173,16 @@ export function renderPracticeWorkspace(container, labs, options = {}) {
     container.querySelectorAll('.lab-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeLabId = btn.dataset.labId;
+        showRubric = false;
         showHints = false;
         showSolution = false;
         render();
       });
+    });
+
+    container.querySelector('#btn-toggle-rubric')?.addEventListener('click', () => {
+      showRubric = !showRubric;
+      render();
     });
 
     // Auto-save draft & live word count

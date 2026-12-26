@@ -57,6 +57,7 @@ export function renderPracticeCellTx(container) {
   let cellChecked = false;
   let txDraft = '';
   let txGrade = null;
+  let showTxCriteria = false;
   let showTxAns = false;
 
   try {
@@ -77,6 +78,9 @@ export function renderPracticeCellTx(container) {
 
       <!-- Part 1: Interactive Cell Suppression -->
       <section class="card" style="margin-bottom:18px;">
+        <div class="callout" style="margin-top:0;margin-bottom:12px;">
+          <strong>Đề bài (AT9 Đề số 01 — Câu 3, 3 điểm):</strong> Cho bảng thống kê vĩ mô <code>TONGLUONG</code> tổng hợp từ 14 nhân viên theo Tuổi và Phòng ban. Hãy áp dụng quy tắc giấu ô cho <code>Count ≤ 1</code>, quy tắc <code>Sum</code> "đáp ứng <code>n = 1</code>, trội <code>k = 90%</code>" và <strong>giấu bổ sung</strong> để xác định tất cả các ô cần giấu.
+        </div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
             <h3 class="card-title" style="margin:0;">Bài 1 — Kỹ thuật Giấu ô trên bảng <code>TONGLUONG</code> (<code>n = 1, k = 90%</code>)</h3>
@@ -139,6 +143,9 @@ export function renderPracticeCellTx(container) {
 
       <!-- Part 2: SQL Transaction -->
       <section class="card">
+        <div class="callout" style="margin-top:0;margin-bottom:12px;">
+          <strong>Đề bài (AT15 Đề số 02 — Câu 1b, 2,5 điểm):</strong> Giả sử có một giao dịch chuyển tiền <code>{ accountA := accountA - 500; accountB := accountB + 500 }</code>. Mô tả quá trình thực hiện và viết đoạn SQL mô phỏng giao dịch trên (tuân thủ nguyên tắc <em>all or nothing</em>, ghi nhật ký <code>journal</code>, <code>COMMIT</code> khi thành công và <code>ROLLBACK</code> khi lỗi).
+        </div>
         <h3 class="card-title">Bài 2 — Viết SQL Giao dịch chuyển 500 từ <code>account_A</code> sang <code>account_B</code></h3>
         <p class="muted" style="margin-top:0;font-size:13.5px;">Yêu cầu tuân thủ nguyên tắc <em>all or nothing</em> (gồm 3 thao tác: trừ A, cộng B, ghi bảng <code>journal</code>; thành công thì <code>COMMIT</code>, lỗi thì <code>ROLLBACK</code>).</p>
         <div class="check-side-grid">
@@ -153,11 +160,17 @@ export function renderPracticeCellTx(container) {
               <div class="grade-result-box" style="border-radius:var(--radius-md);border:1px solid var(--border-hairline);">
                 <div class="grade-result-head">
                   <strong>Kết quả kiểm tra SQL</strong>
-                  <span class="pill ${txGrade.passed ? 'success' : 'danger'}">${txGrade.passed ? 'PASS' : 'FAIL'} · ${txGrade.percentage}%</span>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="pill ${txGrade.passed ? 'success' : 'danger'}">${txGrade.passed ? 'PASS' : 'FAIL'} · ${txGrade.percentage}%</span>
+                    <button type="button" class="btn-ghost-sm" id="btn-tx-toggle-crit">${showTxCriteria ? 'Ẩn tiêu chí' : 'Xem tiêu chí'}</button>
+                  </div>
                 </div>
-                <ul class="rubric-list">
-                  ${txGrade.criteriaResults.map((c) => `<li class="rubric-item ${c.hit ? 'hit' : 'miss'}"><span class="rubric-icon">${c.hit ? '✓' : '✗'}</span><span>${c.label}</span></li>`).join('')}
-                </ul>
+                <div class="muted">${txGrade.feedback}</div>
+                ${showTxCriteria ? `
+                  <ul class="rubric-list">
+                    ${txGrade.criteriaResults.map((c) => `<li class="rubric-item ${c.hit ? 'hit' : 'miss'}"><span class="rubric-icon">${c.hit ? '✓' : '✗'}</span><span>${c.label}</span></li>`).join('')}
+                  </ul>
+                ` : ''}
               </div>
             ` : ''}
             ${showTxAns ? `<pre style="white-space:pre-wrap;margin-top:10px;"><code>${TX_SAMPLE}</code></pre>` : ''}
@@ -212,6 +225,11 @@ export function renderPracticeCellTx(container) {
     });
     container.querySelector('#btn-tx-ans').addEventListener('click', () => {
       showTxAns = !showTxAns;
+      render();
+    });
+
+    container.querySelector('#btn-tx-toggle-crit')?.addEventListener('click', () => {
+      showTxCriteria = !showTxCriteria;
       render();
     });
   }

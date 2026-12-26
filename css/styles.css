@@ -2162,3 +2162,62 @@ body.sidebar-collapsed .main-column {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Rich Schema Editor (Highlight + Underline PK) & Keyboard Inputs
+   ========================================================================== */
+
+.schema-editor-wrap {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+  overflow: hidden;
+}
+
+.schema-editor-wrap:focus-within {
+  border-color: var(--accent);
+}
+
+.schema-toolbar {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.schema-editable {
+  min-height: 140px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+  outline: none;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.schema-editable:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+
+.schema-editable u {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.uppercase-input {
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}

@@ -17,19 +17,27 @@ function loadCanvasState(key) {
 function saveCanvasState(key, data) {
   try {
     localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(data));
-  } catch {
-    // ignore storage errors
+  } catch {}
+}
+
+/**
+ * Parses typed uppercase privilege input like "s, i, u" or "SIU" -> ['S', 'I', 'U'].
+ */
+export function parsePrivInput(raw) {
+  const upper = String(raw || '').toUpperCase();
+  const found = new Set();
+  for (const ch of upper) {
+    if (PRIV_ORDER.includes(ch)) found.add(ch);
   }
+  return PRIV_ORDER.filter((p) => found.has(p));
 }
 
 function formatEdgeLabel(edge) {
   const privs = (edge.privs || []).join(', ');
-  return `${edge.t} (${privs})`;
+  const tStr = edge.t === '' || edge.t === null || edge.t === undefined ? '?' : edge.t;
+  return `${tStr} (${privs || '?'})`;
 }
 
-/**
- * Generates clean SVG markup for any System R graph (used both for interactive canvas & auto-generated answer diagram).
- */
 export function buildSystemRSvgMarkup(nodes, edges, options = {}) {
   const {
     interactive = false,
@@ -52,7 +60,6 @@ export function buildSystemRSvgMarkup(nodes, edges, options = {}) {
     const dy = dst.y - src.y;
     const dist = Math.hypot(dx, dy) || 1;
 
-    // Slight curve if reverse or duplicate edge exists, or long spanning edge
     const hasReverse = edges.some((o, oi) => oi !== idx && ((o.from === e.to && o.to === e.from) || (o.from === e.from && o.to === e.to)));
     const curveOffset = hasReverse ? 28 : (dist > 280 ? 22 : 0);
 
@@ -61,7 +68,6 @@ export function buildSystemRSvgMarkup(nodes, edges, options = {}) {
     const midX = (src.x + dst.x) / 2 + nx * curveOffset;
     const midY = (src.y + dst.y) / 2 + ny * curveOffset;
 
-    // Start & end on circle borders
     const ux1 = (midX - src.x) / (Math.hypot(midX - src.x, midY - src.y) || 1);
     const uy1 = (midY - src.y) / (Math.hypot(midX - src.x, midY - src.y) || 1);
     const ux2 = (dst.x - midX) / (Math.hypot(dst.x - midX, dst.y - midY) || 1);
@@ -76,7 +82,6 @@ export function buildSystemRSvgMarkup(nodes, edges, options = {}) {
       ? `M ${sx.toFixed(1)} ${sy.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`
       : `M ${sx.toFixed(1)} ${sy.toFixed(1)} L ${ex.toFixed(1)} ${ey.toFixed(1)}`;
 
-    // Label position slightly offset from curve midpoint
     const lx = (sx + 2 * midX + ex) / 4 + nx * (curveOffset ? 8 : -11);
     const ly = (sy + 2 * midY + ey) / 4 + ny * (curveOffset ? 8 : -11);
 
@@ -110,7 +115,7 @@ export function buildSystemRSvgMarkup(nodes, edges, options = {}) {
   const nodesSvg = nodes.map((n) => {
     const isSource = interactive && connectFrom === n.id;
     return `
-      <g class="sr-node-group" ${interactive ? `data-node-id="${n.id}" style="cursor:${connectFrom ? 'crosshair' : 'grab'};"` : ''}>
+      <g class="sr-node-group" ${interactive ? `data-node-id="${n.id}" style="cursor:grab;"` : ''}>
         <circle cx="${n.x}" cy="${n.y}" r="${R}" fill="var(--bg-surface)" stroke="${isSource ? 'var(--accent)' : 'var(--text-primary)'}" stroke-width="${isSource ? 3 : 2}" />
         <text x="${n.x}" y="${n.y + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text-primary)">${n.id}</text>
       </g>
@@ -138,10 +143,11 @@ export function buildSystemRSvgMarkup(nodes, edges, options = {}) {
 
 export function renderPracticeSystemR(container) {
   let activeExId = SYSTEMR_EXERCISES[0].id;
-  let stepMode = 'revoked'; // 'initial' | 'revoked'
-  let toolMode = 'move'; // 'move' | 'connect'
+  let stepMode = 'revoked';
+  let toolMode = 'connect'; // default to connect; press-and-drag ALWAYS moves nodes!
   let connectFrom = null;
   let selectedEdgeId = null;
+  let focusEdgeInput = false;
   let showAnswerSvg = false;
   let gradeResult = null;
 
@@ -173,7 +179,7 @@ export function renderPracticeSystemR(container) {
     container.innerHTML = `
       <div class="page-header">
         <h1 class="page-title">Thực hành — Vẽ sơ đồ System R</h1>
-        <p class="page-subtitle">Kéo thả các nút người dùng, nối mũi tên gắn nhãn thời gian &amp; quyền (S, I, U, D), kiểm tra tự động và đối chiếu sơ đồ SVG đáp án chuẩn</p>
+        <p class="page-subtitle">Bấm 2 nút để nối mũi tên, giữ kéo nút bất kỳ lúc nào để di chuyển tránh che chữ, tự gõ nhãn thời gian &amp; quyền (tự động IN HOA)</p>
       </div>
 
       ${practiceTabsBarHtml('systemr')}
@@ -187,10 +193,11 @@ export function renderPracticeSystemR(container) {
       </div>
 
       <div class="studio-grid">
-        <!-- Left: Prompt table & Step toggle -->
+        <!-- Left: Full Exam Prompt + Table -->
         <aside class="studio-stack">
           <div class="card">
-            <h3 class="card-title">Đề bài System R</h3>
+            <h3 class="card-title">Đề bài Câu 2 — ${ex.title}</h3>
+            <p style="font-size:13.5px;margin:0 0 8px;"><strong>Ý a:</strong> Vẽ sơ đồ thể hiện kết quả quyền truy cập CSDL sau khi thực hiện dãy các câu lệnh sau:</p>
             <div class="table-wrap" style="margin:8px 0;">
               <table class="hairline-table">
                 <thead><tr><th>User</th><th>Câu lệnh</th><th class="center">t</th></tr></thead>
@@ -202,13 +209,13 @@ export function renderPracticeSystemR(container) {
               </table>
             </div>
             <div class="callout warn" style="margin-bottom:0;">
-              <strong>Yêu cầu thu hồi (Ý b):</strong> ${ex.revokeTask}
+              <strong>Ý b (Thu hồi quyền &amp; Giải thích):</strong> ${ex.revokeTask} Vẽ lại sơ đồ thể hiện quyền truy cập và giải thích.
             </div>
           </div>
 
           <div class="card">
-            <h3 class="card-title">Giải thích quá trình thu hồi</h3>
-            <textarea id="sr-note" class="sql-editor-box" style="min-height:130px;" placeholder="Ghi nhanh thứ tự sắp xếp nhãn t và giải thích quyền giữ lại / mất đi cho từng nút...">${(data.note || '').replace(/</g, '&lt;')}</textarea>
+            <h3 class="card-title">Giải thích quá trình thu hồi (Ý b)</h3>
+            <textarea id="sr-note" class="sql-editor-box" style="min-height:130px;" placeholder="Ghi thứ tự sắp xếp nhãn t và giải thích quyền giữ lại / mất đi cho từng nút...">${(data.note || '').replace(/</g, '&lt;')}</textarea>
           </div>
         </aside>
 
@@ -219,11 +226,11 @@ export function renderPracticeSystemR(container) {
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                 <button type="button" class="filter-pill ${stepMode === 'initial' ? 'active' : ''}" data-step="initial">Ý a: Sơ đồ ban đầu</button>
                 <button type="button" class="filter-pill ${stepMode === 'revoked' ? 'active' : ''}" data-step="revoked">Ý b: Sau thu hồi</button>
-                ${stepMode === 'revoked' ? `<button type="button" class="btn-ghost-sm" id="btn-copy-initial" title="Lấy toàn bộ nút & mũi tên đã vẽ ở Ý a sang Ý b để chỉnh sửa nhanh">Sao chép từ Ý a</button>` : ''}
+                ${stepMode === 'revoked' ? `<button type="button" class="btn-ghost-sm" id="btn-copy-initial" title="Sao chép nút & mũi tên từ Ý a sang Ý b để sửa">Sao chép từ Ý a</button>` : ''}
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <button type="button" class="${toolMode === 'move' ? 'btn-primary' : 'btn-secondary-sm'}" id="btn-mode-move" style="height:30px;padding:0 10px;font-size:12.5px;">Di chuyển nút</button>
-                <button type="button" class="${toolMode === 'connect' ? 'btn-primary' : 'btn-secondary-sm'}" id="btn-mode-connect" style="height:30px;padding:0 10px;font-size:12.5px;">Nối mũi tên</button>
+                <button type="button" class="${toolMode === 'connect' ? 'btn-primary' : 'btn-secondary-sm'}" id="btn-mode-connect" style="height:30px;padding:0 10px;font-size:12.5px;">Nối mũi tên (kéo nút tự do)</button>
+                <button type="button" class="${toolMode === 'move' ? 'btn-primary' : 'btn-secondary-sm'}" id="btn-mode-move" style="height:30px;padding:0 10px;font-size:12.5px;">Chỉ di chuyển</button>
                 <button type="button" class="btn-secondary-sm" id="btn-place-all">Đặt sẵn các nút</button>
                 <button type="button" class="btn-ghost-sm" id="btn-clear-canvas">Xóa bảng</button>
               </div>
@@ -238,8 +245,8 @@ export function renderPracticeSystemR(container) {
               `).join('')}
               <span class="muted" style="font-size:11.5px;margin-left:auto;">
                 ${toolMode === 'connect'
-                  ? (connectFrom ? `Đang nối từ <strong>${connectFrom}</strong> → bấm nút đích` : 'Bấm nút nguồn rồi bấm nút đích để vẽ mũi tên')
-                  : 'Kéo các hình tròn để sắp xếp · Bấm mũi tên để sửa quyền'}
+                  ? (connectFrom ? `Đang nối từ <strong>${connectFrom}</strong> → bấm nút đích (hoặc giữ kéo nút để dời)` : 'Bấm 2 nút để nối · Giữ kéo nút bất kỳ lúc nào để dời vị trí')
+                  : 'Giữ kéo các hình tròn để sắp xếp · Bấm mũi tên để sửa quyền'}
               </span>
             </div>
 
@@ -257,13 +264,12 @@ export function renderPracticeSystemR(container) {
                 <strong>Cạnh ${selectedEdge.from} → ${selectedEdge.to}:</strong>
                 <label style="display:inline-flex;align-items:center;gap:5px;">
                   <span>Nhãn t:</span>
-                  <input id="inp-edge-t" type="number" value="${selectedEdge.t}" style="width:66px;height:28px;padding:0 6px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-surface);" />
+                  <input id="inp-edge-t" type="number" value="${selectedEdge.t === '' ? '' : selectedEdge.t}" placeholder="VD: 20" style="width:72px;height:28px;padding:0 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-surface);font-family:var(--font-mono);" />
                 </label>
-                <div style="display:inline-flex;align-items:center;gap:4px;">
-                  ${PRIV_ORDER.map((p) => `
-                    <button type="button" class="priv-toggle ${(selectedEdge.privs || []).includes(p) ? 'active' : ''}" data-priv="${p}">${p}</button>
-                  `).join('')}
-                </div>
+                <label style="display:inline-flex;align-items:center;gap:5px;">
+                  <span>Quyền (gõ S,I,U,D):</span>
+                  <input id="inp-edge-privs" class="uppercase-input" type="text" value="${selectedEdge.privText !== undefined ? selectedEdge.privText : (selectedEdge.privs || []).join(', ')}" placeholder="VD: S, I, U" style="width:128px;height:28px;padding:0 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-surface);" />
+                </label>
                 <label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;">
                   <input id="inp-edge-wgo" type="checkbox" ${selectedEdge.wgo !== false ? 'checked' : ''} />
                   <span>WGO</span>
@@ -274,7 +280,7 @@ export function renderPracticeSystemR(container) {
 
             <div class="editor-footer">
               <div class="muted" style="font-size:12.5px;">
-                Đã vẽ: <strong>${data.nodes.length}</strong> nút · <strong>${data.edges.length}</strong> mũi tên (Đáp án cần ${expectedEdges.length} mũi tên)
+                Đã vẽ: <strong>${data.nodes.length}</strong> nút · <strong>${data.edges.length}</strong> mũi tên
               </div>
               <div class="editor-action-btns">
                 <button type="button" class="btn-secondary-sm" id="btn-load-sample-graph">Vẽ mẫu lên bảng</button>
@@ -328,10 +334,14 @@ export function renderPracticeSystemR(container) {
     `;
 
     bindEvents(ex, expectedEdges);
+
+    if (focusEdgeInput) {
+      focusEdgeInput = false;
+      container.querySelector('#inp-edge-t')?.focus();
+    }
   }
 
   function bindEvents(ex, expectedEdges) {
-    // Switch exercise
     container.querySelectorAll('[data-ex-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeExId = btn.dataset.exId;
@@ -342,7 +352,6 @@ export function renderPracticeSystemR(container) {
       });
     });
 
-    // Switch step mode (initial / revoked)
     container.querySelectorAll('[data-step]').forEach((btn) => {
       btn.addEventListener('click', () => {
         stepMode = btn.dataset.step;
@@ -353,11 +362,9 @@ export function renderPracticeSystemR(container) {
       });
     });
 
-    // Copy from initial to revoked
     container.querySelector('#btn-copy-initial')?.addEventListener('click', () => {
       const initData = loadCanvasState(stateKey(ex.id, 'initial'));
       if (!initData || initData.nodes.length === 0) {
-        // Fallback: load initial layout & initial edges so user can immediately practice revoking
         setCanvasData({
           nodes: ex.layoutNodes.map((n) => ({ ...n })),
           edges: ex.initialEdges.map((e, i) => ({ ...e, id: `e-${Date.now()}-${i}` })),
@@ -374,7 +381,6 @@ export function renderPracticeSystemR(container) {
       render();
     });
 
-    // Tool mode
     container.querySelector('#btn-mode-move').addEventListener('click', () => {
       toolMode = 'move';
       connectFrom = null;
@@ -386,7 +392,6 @@ export function renderPracticeSystemR(container) {
       render();
     });
 
-    // Place all nodes neatly at default positions
     container.querySelector('#btn-place-all').addEventListener('click', () => {
       const data = getCanvasData();
       const existing = new Map(data.nodes.map((n) => [n.id, n]));
@@ -397,7 +402,6 @@ export function renderPracticeSystemR(container) {
       render();
     });
 
-    // Clear canvas
     container.querySelector('#btn-clear-canvas').addEventListener('click', () => {
       setCanvasData({ nodes: [], edges: [], note: getCanvasData().note || '' });
       selectedEdgeId = null;
@@ -406,15 +410,22 @@ export function renderPracticeSystemR(container) {
       render();
     });
 
-    // Note save
     container.querySelector('#sr-note').addEventListener('input', (e) => {
       const data = getCanvasData();
       setCanvasData({ ...data, note: e.target.value });
     });
 
-    // Palette click or drag onto SVG
     const stageWrap = container.querySelector('#sr-stage-wrap');
     const svgEl = stageWrap.querySelector('svg');
+
+    function repaintSvgLive(data) {
+      stageWrap.innerHTML = buildSystemRSvgMarkup(data.nodes, data.edges, {
+        interactive: true,
+        selectedEdgeId,
+        connectFrom,
+        markerPrefix: 'sr-edit'
+      });
+    }
 
     function addNodeAt(nid, x, y) {
       const data = getCanvasData();
@@ -446,42 +457,12 @@ export function renderPracticeSystemR(container) {
       addNodeAt(nid, Math.max(35, Math.min(625, x)), Math.max(35, Math.min(385, y)));
     });
 
-    // Interactive Node drag & Connect click
+    // Unified pointer handler: DRAG (> 5px) ALWAYS moves node even in Connect mode; CLICK connects!
     svgEl.querySelectorAll('.sr-node-group').forEach((g) => {
       const nid = g.dataset.nodeId;
 
       g.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
-        if (toolMode === 'connect' || e.shiftKey) {
-          if (!connectFrom) {
-            connectFrom = nid;
-            render();
-          } else if (connectFrom === nid) {
-            connectFrom = null;
-            render();
-          } else {
-            const data = getCanvasData();
-            const newId = `e-${Date.now()}`;
-            // Default timestamp hint from exercise table if matching edge exists
-            const hintRow = ex.initialEdges.find((ie) => ie.from === connectFrom && ie.to === nid);
-            data.edges.push({
-              id: newId,
-              from: connectFrom,
-              to: nid,
-              t: hintRow ? hintRow.t : 10,
-              privs: hintRow ? [...hintRow.privs] : ['S'],
-              wgo: hintRow ? hintRow.wgo : true
-            });
-            setCanvasData(data);
-            connectFrom = null;
-            selectedEdgeId = newId;
-            gradeResult = null;
-            render();
-          }
-          return;
-        }
-
-        // Drag node smoothly
         const rect = svgEl.getBoundingClientRect();
         const data = getCanvasData();
         const node = data.nodes.find((n) => n.id === nid);
@@ -490,25 +471,49 @@ export function renderPracticeSystemR(container) {
         const startY = e.clientY;
         const origX = node.x;
         const origY = node.y;
+        let didDrag = false;
 
         const onMove = (ev) => {
+          const distPx = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+          if (distPx > 5) didDrag = true;
+          if (!didDrag) return;
           const dx = ((ev.clientX - startX) / rect.width) * 660;
           const dy = ((ev.clientY - startY) / rect.height) * 420;
           node.x = Math.round(Math.max(28, Math.min(632, origX + dx)));
           node.y = Math.round(Math.max(28, Math.min(392, origY + dy)));
           setCanvasData(data);
-          // Re-render SVG inline smoothly
-          stageWrap.innerHTML = buildSystemRSvgMarkup(data.nodes, data.edges, {
-            interactive: true,
-            selectedEdgeId,
-            connectFrom,
-            markerPrefix: 'sr-edit'
-          });
+          repaintSvgLive(data);
         };
 
         const onUp = () => {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
+
+          if (!didDrag && (toolMode === 'connect' || e.shiftKey)) {
+            if (!connectFrom) {
+              connectFrom = nid;
+            } else if (connectFrom === nid) {
+              connectFrom = null;
+            } else {
+              // Create new arrow with BLANK timestamp & privileges so user types them manually!
+              const fresh = getCanvasData();
+              const newId = `e-${Date.now()}`;
+              fresh.edges.push({
+                id: newId,
+                from: connectFrom,
+                to: nid,
+                t: '',
+                privs: [],
+                privText: '',
+                wgo: true
+              });
+              setCanvasData(fresh);
+              connectFrom = null;
+              selectedEdgeId = newId;
+              focusEdgeInput = true;
+              gradeResult = null;
+            }
+          }
           render();
         };
 
@@ -517,7 +522,6 @@ export function renderPracticeSystemR(container) {
       });
     });
 
-    // Click edge to select & edit
     svgEl.querySelectorAll('.sr-edge-group').forEach((g) => {
       g.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -526,32 +530,46 @@ export function renderPracticeSystemR(container) {
       });
     });
 
-    // Edge Inspector controls
+    // Edge Inspector: direct keyboard input for t & uppercase privileges (live SVG update without losing focus!)
     const inpT = container.querySelector('#inp-edge-t');
+    const inpPrivs = container.querySelector('#inp-edge-privs');
+
     if (inpT && selectedEdgeId) {
-      inpT.addEventListener('change', () => {
+      inpT.addEventListener('input', () => {
         const data = getCanvasData();
         const edge = data.edges.find((e) => e.id === selectedEdgeId);
         if (edge) {
-          edge.t = Number(inpT.value) || 0;
+          edge.t = inpT.value === '' ? '' : Number(inpT.value);
           setCanvasData(data);
-          render();
+          repaintSvgLive(data);
         }
       });
 
-      container.querySelectorAll('.priv-toggle').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const p = btn.dataset.priv;
-          const data = getCanvasData();
-          const edge = data.edges.find((e) => e.id === selectedEdgeId);
-          if (!edge) return;
-          const set = new Set(edge.privs || []);
-          if (set.has(p)) set.delete(p);
-          else set.add(p);
-          edge.privs = PRIV_ORDER.filter((x) => set.has(x));
+      inpPrivs.addEventListener('input', () => {
+        const upper = inpPrivs.value.toUpperCase();
+        if (inpPrivs.value !== upper) {
+          const pos = inpPrivs.selectionStart;
+          inpPrivs.value = upper;
+          inpPrivs.setSelectionRange(pos, pos);
+        }
+        const data = getCanvasData();
+        const edge = data.edges.find((e) => e.id === selectedEdgeId);
+        if (edge) {
+          edge.privText = upper;
+          edge.privs = parsePrivInput(upper);
+          setCanvasData(data);
+          repaintSvgLive(data);
+        }
+      });
+
+      inpPrivs.addEventListener('blur', () => {
+        const data = getCanvasData();
+        const edge = data.edges.find((e) => e.id === selectedEdgeId);
+        if (edge) {
+          edge.privText = edge.privs.join(', ');
           setCanvasData(data);
           render();
-        });
+        }
       });
 
       container.querySelector('#inp-edge-wgo').addEventListener('change', (e) => {
@@ -573,10 +591,13 @@ export function renderPracticeSystemR(container) {
       });
     }
 
-    // Load sample onto canvas
     container.querySelector('#btn-load-sample-graph').addEventListener('click', () => {
       const data = getCanvasData();
-      const sampleEdges = expectedEdges.map((e, i) => ({ ...e, id: `sample-${Date.now()}-${i}` }));
+      const sampleEdges = expectedEdges.map((e, i) => ({
+        ...e,
+        id: `sample-${Date.now()}-${i}`,
+        privText: e.privs.join(', ')
+      }));
       setCanvasData({
         nodes: ex.layoutNodes.map((n) => ({ ...n })),
         edges: sampleEdges,
@@ -587,13 +608,11 @@ export function renderPracticeSystemR(container) {
       render();
     });
 
-    // Toggle generated answer SVG
     container.querySelector('#btn-toggle-answer-svg').addEventListener('click', () => {
       showAnswerSvg = !showAnswerSvg;
       render();
     });
 
-    // Grade user's diagram
     container.querySelector('#btn-grade-graph').addEventListener('click', () => {
       const data = getCanvasData();
       gradeResult = gradeSystemRGraph(data.edges, expectedEdges);

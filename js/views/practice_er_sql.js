@@ -16,18 +16,30 @@ function loadERState(id) {
 function saveERState(id, data) {
   try {
     localStorage.setItem(STORAGE_PREFIX + id, JSON.stringify(data));
-  } catch {
-    // ignore storage errors
-  }
+  } catch {}
 }
 
 function esc(s) {
   return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/**
- * Generates clean SVG markup for E-R model (Rectangles + underlined PK attributes + cardinality lines).
- */
+function formatSampleSchemaHtml(text) {
+  // Underline primary key attributes in sample schemas for clear visual model
+  return esc(text)
+    .replace(/\((MaKhoa|MaNganh|MaLop|MaSV|SoLyLich|MaMon|MaPB|MaNV|MaDA|MaPX|MaVT)\b/g, '(<u>$1</u>')
+    .replace(/Diem\(<u>MaSV<\/u>, MaMon, LanThi/g, 'Diem(<u>MaSV</u>, <u>MaMon</u>, <u>LanThi</u>')
+    .replace(/ThamGia\(<u>MaPX<\/u>, MaDA\)/g, 'ThamGia(<u>MaPX</u>, <u>MaDA</u>)')
+    .replace(/SuDung\(<u>MaDA<\/u>, MaVT/g, 'SuDung(<u>MaDA</u>, <u>MaVT</u>')
+    .replace(/\n/g, '<br>');
+}
+
+function normalizeTypedCard(raw) {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[:\s]+/g, '-');
+}
+
 export function buildERSvgMarkup(entities, relations, options = {}) {
   const {
     interactive = false,
@@ -60,14 +72,18 @@ export function buildERSvgMarkup(entities, relations, options = {}) {
     const isSel = interactive && r.id === selectedRelId;
     const stroke = isSel ? 'var(--accent)' : 'var(--text-primary)';
 
-    const [leftCard, rightCard] = (r.card || '1-n').split('-');
-    // Endpoint markers positioned 35% from each center
+    const normCard = normalizeTypedCard(r.card);
+    const parts = normCard.includes('-') ? normCard.split('-') : ['?', '?'];
+    const leftCard = parts[0] || '?';
+    const rightCard = parts[1] || '?';
+
     const c1x = ax + (bx - ax) * 0.3;
     const c1y = ay + (by - ay) * 0.3;
     const c2x = bx + (ax - bx) * 0.3;
     const c2y = by + (ay - by) * 0.3;
 
-    const pillText = r.label ? `${r.label} (${r.card})` : r.card;
+    const cardDisplay = r.card ? r.card : '?';
+    const pillText = r.label ? `${r.label} (${cardDisplay})` : cardDisplay;
     const pillW = Math.max(46, pillText.length * 6.8 + 14);
 
     return `
@@ -75,9 +91,9 @@ export function buildERSvgMarkup(entities, relations, options = {}) {
         ${interactive ? `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="transparent" stroke-width="18" />` : ''}
         <line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="${stroke}" stroke-width="${isSel ? 2.6 : 1.8}" />
         <circle cx="${c1x.toFixed(1)}" cy="${c1y.toFixed(1)}" r="10" fill="var(--bg-surface)" stroke="${stroke}" stroke-width="1.2" />
-        <text x="${c1x.toFixed(1)}" y="${(c1y + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${stroke}">${leftCard}</text>
+        <text x="${c1x.toFixed(1)}" y="${(c1y + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${stroke}">${esc(leftCard)}</text>
         <circle cx="${c2x.toFixed(1)}" cy="${c2y.toFixed(1)}" r="10" fill="var(--bg-surface)" stroke="${stroke}" stroke-width="1.2" />
-        <text x="${c2x.toFixed(1)}" y="${(c2y + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${stroke}">${rightCard}</text>
+        <text x="${c2x.toFixed(1)}" y="${(c2y + 4).toFixed(1)}" text-anchor="middle" font-family="var(--font-mono)" font-size="11" font-weight="700" fill="${stroke}">${esc(rightCard)}</text>
         <rect x="${(mx - pillW / 2).toFixed(1)}" y="${(my - 11).toFixed(1)}" width="${pillW.toFixed(1)}" height="22" rx="11" fill="var(--bg-surface)" stroke="${isSel ? 'var(--accent)' : 'var(--border-strong)'}" stroke-width="1.2" />
         <text x="${mx.toFixed(1)}" y="${(my + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="${stroke}">${esc(pillText)}</text>
       </g>
@@ -92,7 +108,7 @@ export function buildERSvgMarkup(entities, relations, options = {}) {
     const attrs = e.attrs || [];
 
     return `
-      <g class="er-ent-group" ${interactive ? `data-ent-id="${e.id}" style="cursor:${connectFrom ? 'crosshair' : 'grab'};"` : ''}>
+      <g class="er-ent-group" ${interactive ? `data-ent-id="${e.id}" style="cursor:grab;"` : ''}>
         <rect x="${x0}" y="${y0}" width="${BOX_W}" height="${h}" rx="8" fill="var(--bg-surface)" stroke="${isSel ? 'var(--accent)' : 'var(--text-primary)'}" stroke-width="${isSel ? 2.6 : 1.8}" />
         <rect x="${x0}" y="${y0}" width="${BOX_W}" height="28" rx="8" fill="${isSel ? 'var(--accent-soft)' : 'var(--bg-surface-2)'}" />
         <line x1="${x0}" y1="${y0 + 28}" x2="${x0 + BOX_W}" y2="${y0 + 28}" stroke="var(--border-strong)" stroke-width="1" />
@@ -122,16 +138,20 @@ export function buildERSvgMarkup(entities, relations, options = {}) {
 
 export function renderPracticeERSql(container) {
   let activeId = ER_EXERCISES[0].id;
-  let toolMode = 'move'; // 'move' | 'connect'
+  let toolMode = 'connect'; // default connect; press-and-drag ALWAYS moves entities!
   let connectFrom = null;
   let selectedEntityId = null;
   let selectedRelId = null;
+  let focusRelInput = false;
   let showErAnswer = false;
   let erGrade = null;
   let schemaGrade = null;
+  let showSchemaCriteria = false;
   let sqlGrade = null;
+  let showSqlCriteria = false;
   let showSqlAnswer = false;
   let openGrade = null;
+  let showOpenCriteria = false;
   let showOpenAnswer = false;
 
   function getEx() {
@@ -141,32 +161,37 @@ export function renderPracticeERSql(container) {
   function getData() {
     const saved = loadERState(activeId);
     if (saved) return saved;
-    return { entities: [], relations: [], schemaText: '', sqlText: '', openText: '' };
+    return { entities: [], relations: [], schemaHtml: '', schemaText: '', sqlText: '', openText: '' };
   }
 
   function setData(d) {
     saveERState(activeId, d);
   }
 
-  function renderRubricBox(result) {
+  function renderGradeBox(result, showCriteria, toggleId) {
     if (!result) return '';
     return `
       <div class="grade-result-box" style="margin-top:10px;border-radius:var(--radius-md);border:1px solid var(--border-hairline);">
         <div class="grade-result-head">
           <strong>Kết quả kiểm tra</strong>
-          <span class="pill ${result.passed ? 'success' : 'danger'}">
-            ${result.passed ? 'PASS' : 'FAIL'} · ${result.score}/${result.maxScore} (${result.percentage}%)
-          </span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="pill ${result.passed ? 'success' : 'danger'}">
+              ${result.passed ? 'PASS' : 'FAIL'} · ${result.score}/${result.maxScore} (${result.percentage}%)
+            </span>
+            <button type="button" class="btn-ghost-sm" id="${toggleId}">${showCriteria ? 'Ẩn tiêu chí' : 'Xem tiêu chí'}</button>
+          </div>
         </div>
-        <div class="muted" style="margin-bottom:6px;">${esc(result.feedback)}</div>
-        <ul class="rubric-list">
-          ${result.criteriaResults.map((c) => `
-            <li class="rubric-item ${c.hit ? 'hit' : 'miss'}">
-              <span class="rubric-icon">${c.hit ? '✓' : '✗'}</span>
-              <span>${esc(c.label)}</span>
-            </li>
-          `).join('')}
-        </ul>
+        <div class="muted">${esc(result.feedback)}</div>
+        ${showCriteria ? `
+          <ul class="rubric-list">
+            ${result.criteriaResults.map((c) => `
+              <li class="rubric-item ${c.hit ? 'hit' : 'miss'}">
+                <span class="rubric-icon">${c.hit ? '✓' : '✗'}</span>
+                <span>${esc(c.label)}</span>
+              </li>
+            `).join('')}
+          </ul>
+        ` : ''}
       </div>
     `;
   }
@@ -177,11 +202,12 @@ export function renderPracticeERSql(container) {
     const usedIds = new Set(data.entities.map((e) => e.id));
     const selEnt = data.entities.find((e) => e.id === selectedEntityId) || null;
     const selRel = data.relations.find((r) => r.id === selectedRelId) || null;
+    const initialSchemaHtml = data.schemaHtml || (data.schemaText ? esc(data.schemaText).replace(/\n/g, '<br>') : '');
 
     container.innerHTML = `
       <div class="page-header">
         <h1 class="page-title">Thực hành — Vẽ E-R, Lược đồ, SQL &amp; Thiết kế an toàn</h1>
-        <p class="page-subtitle">Ý a: Kéo thả thực thể, điền thuộc tính gạch chân PK, nối bản số quan hệ &amp; viết lược đồ · Ý b: Soạn &amp; kiểm tra SQL · Ý c: Tự luận thiết kế an toàn</p>
+        <p class="page-subtitle">Bấm 2 thực thể để nối &amp; tự gõ bản số quan hệ, giữ kéo thực thể bất kỳ lúc nào để dời vị trí, bôi đen gạch chân khóa chính trong lược đồ</p>
       </div>
 
       ${practiceTabsBarHtml('er-sql')}
@@ -195,17 +221,22 @@ export function renderPracticeERSql(container) {
       </div>
 
       <div class="card" style="margin-bottom:16px;">
-        <h3 class="card-title">Đề bài quản lý</h3>
+        <h3 class="card-title">Đề bài Câu 3 — ${ex.title}</h3>
         <div>${ex.descriptionHtml}</div>
+        <ol style="margin:8px 0 0;padding-left:20px;font-size:13.8px;">
+          <li><strong>Ý a:</strong> Vẽ mô hình E-R và viết các lược đồ quan hệ CSDL (gạch chân khóa chính).</li>
+          <li><strong>Ý b:</strong> ${ex.sqlPrompt}</li>
+          <li><strong>Ý c:</strong> ${ex.openPrompt}</li>
+        </ol>
       </div>
 
-      <!-- Ý A: E-R Canvas + Schema -->
+      <!-- Ý A: E-R Canvas + Rich Schema Editor -->
       <section class="canvas-card" style="margin-bottom:18px;">
         <div class="canvas-toolbar">
-          <strong>Ý a — Mô hình E-R kéo thả &amp; Thuộc tính</strong>
+          <strong>Ý a — Mô hình E-R kéo thả &amp; Lược đồ quan hệ</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="${toolMode === 'move' ? 'btn-primary' : 'btn-secondary-sm'}" id="er-mode-move" style="height:30px;padding:0 10px;font-size:12.5px;">Chọn &amp; Kéo</button>
-            <button type="button" class="${toolMode === 'connect' ? 'btn-primary' : 'btn-secondary-sm'}" id="er-mode-connect" style="height:30px;padding:0 10px;font-size:12.5px;">Nối quan hệ</button>
+            <button type="button" class="${toolMode === 'connect' ? 'btn-primary' : 'btn-secondary-sm'}" id="er-mode-connect" style="height:30px;padding:0 10px;font-size:12.5px;">Nối quan hệ (kéo thực thể tự do)</button>
+            <button type="button" class="${toolMode === 'move' ? 'btn-primary' : 'btn-secondary-sm'}" id="er-mode-move" style="height:30px;padding:0 10px;font-size:12.5px;">Chọn &amp; Sửa thuộc tính</button>
             <button type="button" class="btn-secondary-sm" id="er-place-all">Đặt sẵn thực thể</button>
             <button type="button" class="btn-ghost-sm" id="er-clear">Xóa bảng</button>
           </div>
@@ -220,8 +251,8 @@ export function renderPracticeERSql(container) {
           `).join('')}
           <span class="muted" style="font-size:11.5px;margin-left:auto;">
             ${toolMode === 'connect'
-              ? (connectFrom ? `Đang nối từ <strong>${connectFrom}</strong> → bấm thực thể thứ 2` : 'Bấm 2 thực thể để nối & chọn bản số (1-1, 1-n, n-n)')
-              : 'Bấm thực thể để thêm thuộc tính & gạch chân PK · Bấm đường nối để đổi bản số'}
+              ? (connectFrom ? `Đang nối từ <strong>${connectFrom}</strong> → bấm thực thể thứ 2 (hoặc giữ kéo để dời)` : 'Bấm 2 thực thể để nối & tự gõ bản số · Giữ kéo thực thể để di chuyển')
+              : 'Bấm thực thể để thêm thuộc tính & gạch chân PK · Bấm đường nối để gõ bản số'}
           </span>
         </div>
 
@@ -258,14 +289,12 @@ export function renderPracticeERSql(container) {
           <div class="edge-inspector">
             <strong>Quan hệ ${esc(selRel.from)} ↔ ${esc(selRel.to)}:</strong>
             <label style="display:inline-flex;align-items:center;gap:5px;">
-              <span>Bản số:</span>
-              <select id="er-rel-card" class="matrix-select" style="height:28px;">
-                ${['1-1', '1-n', 'n-1', 'n-n'].map((c) => `<option value="${c}" ${selRel.card === c ? 'selected' : ''}>${c}</option>`).join('')}
-              </select>
+              <span>Loại quan hệ (tự nhập):</span>
+              <input id="er-rel-card" type="text" value="${esc(selRel.card || '')}" placeholder="1-1, 1-n, n-1, n-n" style="height:28px;width:128px;padding:0 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-surface);font-family:var(--font-mono);font-size:12.5px;" />
             </label>
             <label style="display:inline-flex;align-items:center;gap:5px;">
               <span>Tên / Thuộc tính QH:</span>
-              <input id="er-rel-label" type="text" value="${esc(selRel.label || '')}" placeholder="VD: Diem (LanThi, DiemThi)" style="height:28px;width:200px;padding:0 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-surface);font-size:12.5px;" />
+              <input id="er-rel-label" type="text" value="${esc(selRel.label || '')}" placeholder="VD: Diem (LanThi, DiemThi)" style="height:28px;width:190px;padding:0 8px;border-radius:6px;border:1px solid var(--border-strong);background:var(--bg-surface);font-size:12.5px;" />
             </label>
             <button type="button" class="btn-danger-sm" id="er-del-rel" style="margin-left:auto;height:28px;">Xóa đường nối</button>
           </div>
@@ -274,8 +303,22 @@ export function renderPracticeERSql(container) {
         <div style="padding:14px 16px;border-top:1px solid var(--border-hairline);">
           <div class="check-side-grid">
             <div>
-              <label for="er-schema-ta" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Viết các Lược đồ quan hệ chuyển đổi từ E-R (lưu ý tách bảng trung gian cho n-n):</label>
-              <textarea id="er-schema-ta" class="sql-editor-box" style="min-height:130px;" placeholder="VD: Khoa(MaKhoa, TenKhoa)&#10;Diem(MaSV, MaMon, LanThi, DiemThi)...">${esc(data.schemaText)}</textarea>
+              <div style="font-size:13px;font-weight:600;margin-bottom:6px;">Viết các Lược đồ quan hệ chuyển đổi từ E-R (bôi đen khóa chính để gạch chân):</div>
+              <div class="schema-editor-wrap">
+                <div class="schema-toolbar">
+                  <button type="button" class="btn-secondary-sm" id="btn-underline-pk" style="height:26px;font-size:12px;" title="Bôi đen tên khóa chính rồi bấm (hoặc Ctrl+U)">
+                    <u style="font-weight:700;">U</u> Gạch chân Khóa chính (Ctrl+U)
+                  </button>
+                  <span class="muted" style="font-size:11.5px;">Bôi đen thuộc tính khóa chính rồi bấm gạch chân</span>
+                </div>
+                <div
+                  id="er-schema-editor"
+                  class="schema-editable"
+                  contenteditable="true"
+                  spellcheck="false"
+                  data-placeholder="VD: Khoa(MaKhoa, TenKhoa)&#10;Diem(MaSV, MaMon, LanThi, DiemThi) — bôi đen MaSV, MaMon, LanThi rồi bấm Ctrl+U để gạch chân..."
+                >${initialSchemaHtml}</div>
+              </div>
             </div>
             <div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
@@ -291,7 +334,7 @@ export function renderPracticeERSql(container) {
                   ${erGrade.missingRels.length ? `<div>• Thiếu / sai bản số quan hệ: ${erGrade.missingRels.map((x) => `<code>${x}</code>`).join(', ')}</div>` : ''}
                 </div>
               ` : ''}
-              ${renderRubricBox(schemaGrade)}
+              ${renderGradeBox(schemaGrade, showSchemaCriteria, 'btn-toggle-schema-crit')}
             </div>
           </div>
         </div>
@@ -303,7 +346,7 @@ export function renderPracticeERSql(container) {
           <div style="overflow-x:auto;">
             ${buildERSvgMarkup(ex.answerEntities, ex.answerRelations, { interactive: false })}
           </div>
-          <pre style="white-space:pre-wrap;margin-top:12px;margin-bottom:0;"><code>${esc(ex.schemaSample)}</code></pre>
+          <div class="schema-editable" style="margin-top:12px;border:1px solid var(--border-hairline);border-radius:var(--radius-md);background:var(--bg-surface-2);min-height:auto;">${formatSampleSchemaHtml(ex.schemaSample)}</div>
         </div>
       ` : ''}
 
@@ -319,7 +362,7 @@ export function renderPracticeERSql(container) {
               <button type="button" class="btn-secondary-sm" id="btn-sample-sql">Chạy mẫu SQL</button>
               <button type="button" class="btn-secondary-sm" id="btn-toggle-sql-ans">${showSqlAnswer ? 'Ẩn đáp án SQL' : 'Đáp án SQL'}</button>
             </div>
-            ${renderRubricBox(sqlGrade)}
+            ${renderGradeBox(sqlGrade, showSqlCriteria, 'btn-toggle-sql-crit')}
             ${showSqlAnswer ? `<pre style="white-space:pre-wrap;margin-top:10px;"><code>${esc(ex.sqlSample)}</code></pre>` : ''}
           </div>
         </div>
@@ -330,13 +373,13 @@ export function renderPracticeERSql(container) {
         <h3 class="card-title">Ý c — Câu hỏi mở: Thiết kế an toàn CSDL</h3>
         <p class="muted" style="margin-top:0;font-size:13.5px;">${ex.openPrompt}</p>
         <div class="check-side-grid">
-          <textarea id="er-open-ta" class="sql-editor-box" style="min-height:190px;" placeholder="Trình bày 6 ý thiết kế an toàn cho CSDL trên (CIA bảng nhạy cảm, DBMS mạnh, phân quyền, toàn vẹn, mã hóa, kiểm toán & sao lưu)...">${esc(data.openText)}</textarea>
+          <textarea id="er-open-ta" class="sql-editor-box" style="min-height:190px;" placeholder="Trình bày giải pháp thiết kế an toàn cho CSDL trên...">${esc(data.openText)}</textarea>
           <div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
               <button type="button" class="btn-primary" id="btn-check-open" style="height:32px;font-size:12.5px;">Kiểm tra &amp; Xem đáp án tham khảo</button>
               <button type="button" class="btn-secondary-sm" id="btn-sample-open">Điền bài mẫu</button>
             </div>
-            ${renderRubricBox(openGrade)}
+            ${renderGradeBox(openGrade, showOpenCriteria, 'btn-toggle-open-crit')}
             ${showOpenAnswer ? `
               <div class="lab-drawer">
                 <h4>Đáp án tham khảo (6 trụ cột an toàn)</h4>
@@ -349,10 +392,14 @@ export function renderPracticeERSql(container) {
     `;
 
     bindEvents(ex);
+
+    if (focusRelInput) {
+      focusRelInput = false;
+      container.querySelector('#er-rel-card')?.focus();
+    }
   }
 
   function bindEvents(ex) {
-    // Switch exercise
     container.querySelectorAll('[data-ex-id]').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeId = btn.dataset.exId;
@@ -366,11 +413,13 @@ export function renderPracticeERSql(container) {
         showErAnswer = false;
         showSqlAnswer = false;
         showOpenAnswer = false;
+        showSchemaCriteria = false;
+        showSqlCriteria = false;
+        showOpenCriteria = false;
         render();
       });
     });
 
-    // Mode controls
     container.querySelector('#er-mode-move').addEventListener('click', () => {
       toolMode = 'move';
       connectFrom = null;
@@ -402,9 +451,17 @@ export function renderPracticeERSql(container) {
       render();
     });
 
-    // Palette add/drag
     const stageWrap = container.querySelector('#er-stage-wrap');
     const svgEl = stageWrap.querySelector('svg');
+
+    function repaintErSvg(data) {
+      stageWrap.innerHTML = buildERSvgMarkup(data.entities, data.relations, {
+        interactive: true,
+        selectedEntityId,
+        selectedRelId,
+        connectFrom
+      });
+    }
 
     function spawnEntity(entId, x, y) {
       const data = getData();
@@ -440,31 +497,11 @@ export function renderPracticeERSql(container) {
       spawnEntity(eid, Math.max(75, Math.min(615, x)), Math.max(55, Math.min(405, y)));
     });
 
-    // Entity pointer drag & connect
+    // Unified pointer handler: DRAG (> 5px) ALWAYS moves entity even in Connect mode; CLICK connects or selects!
     svgEl.querySelectorAll('.er-ent-group').forEach((g) => {
       const eid = g.dataset.entId;
       g.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
-        if (toolMode === 'connect' || e.shiftKey) {
-          if (!connectFrom) {
-            connectFrom = eid;
-            render();
-          } else if (connectFrom === eid) {
-            connectFrom = null;
-            render();
-          } else {
-            const data = getData();
-            const relId = `rel-${Date.now()}`;
-            data.relations.push({ id: relId, from: connectFrom, to: eid, card: '1-n', label: '' });
-            setData(data);
-            connectFrom = null;
-            selectedEntityId = null;
-            selectedRelId = relId;
-            render();
-          }
-          return;
-        }
-
         const rect = svgEl.getBoundingClientRect();
         const data = getData();
         const ent = data.entities.find((item) => item.id === eid);
@@ -473,29 +510,49 @@ export function renderPracticeERSql(container) {
         const startY = e.clientY;
         const origX = ent.x;
         const origY = ent.y;
-        let moved = false;
+        let didDrag = false;
 
         const onMove = (ev) => {
+          const distPx = Math.hypot(ev.clientX - startX, ev.clientY - startY);
+          if (distPx > 5) didDrag = true;
+          if (!didDrag) return;
           const dx = ((ev.clientX - startX) / rect.width) * 690;
           const dy = ((ev.clientY - startY) / rect.height) * 460;
-          if (Math.hypot(dx, dy) > 4) moved = true;
           ent.x = Math.round(Math.max(72, Math.min(618, origX + dx)));
           ent.y = Math.round(Math.max(48, Math.min(412, origY + dy)));
           setData(data);
-          stageWrap.innerHTML = buildERSvgMarkup(data.entities, data.relations, {
-            interactive: true,
-            selectedEntityId: eid,
-            selectedRelId: null,
-            connectFrom
-          });
+          repaintErSvg(data);
         };
 
         const onUp = () => {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
-          selectedEntityId = eid;
-          selectedRelId = null;
-          if (moved || true) render();
+
+          if (!didDrag) {
+            if (toolMode === 'connect' || e.shiftKey) {
+              if (!connectFrom) {
+                connectFrom = eid;
+                selectedEntityId = eid;
+                selectedRelId = null;
+              } else if (connectFrom === eid) {
+                connectFrom = null;
+              } else {
+                // Start with EMPTY cardinality so user MUST type 1-1, 1-n, n-1, or n-n manually!
+                const fresh = getData();
+                const relId = `rel-${Date.now()}`;
+                fresh.relations.push({ id: relId, from: connectFrom, to: eid, card: '', label: '' });
+                setData(fresh);
+                connectFrom = null;
+                selectedEntityId = null;
+                selectedRelId = relId;
+                focusRelInput = true;
+              }
+            } else {
+              selectedEntityId = eid;
+              selectedRelId = null;
+            }
+          }
+          render();
         };
 
         window.addEventListener('pointermove', onMove);
@@ -503,7 +560,6 @@ export function renderPracticeERSql(container) {
       });
     });
 
-    // Click relationship line
     svgEl.querySelectorAll('.er-rel-group').forEach((g) => {
       g.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -513,7 +569,6 @@ export function renderPracticeERSql(container) {
       });
     });
 
-    // Entity attribute inspector
     if (selectedEntityId) {
       container.querySelectorAll('[data-toggle-pk]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -561,25 +616,27 @@ export function renderPracticeERSql(container) {
       });
     }
 
-    // Relationship inspector
     if (selectedRelId) {
-      container.querySelector('#er-rel-card')?.addEventListener('change', (e) => {
+      const cardInp = container.querySelector('#er-rel-card');
+      const labelInp = container.querySelector('#er-rel-label');
+
+      cardInp?.addEventListener('input', () => {
         const data = getData();
         const rel = data.relations.find((r) => r.id === selectedRelId);
         if (rel) {
-          rel.card = e.target.value;
+          rel.card = cardInp.value;
           setData(data);
-          render();
+          repaintErSvg(data);
         }
       });
 
-      container.querySelector('#er-rel-label')?.addEventListener('change', (e) => {
+      labelInp?.addEventListener('input', () => {
         const data = getData();
         const rel = data.relations.find((r) => r.id === selectedRelId);
         if (rel) {
-          rel.label = e.target.value;
+          rel.label = labelInp.value;
           setData(data);
-          render();
+          repaintErSvg(data);
         }
       });
 
@@ -592,11 +649,38 @@ export function renderPracticeERSql(container) {
       });
     }
 
-    // Textareas auto-save
-    container.querySelector('#er-schema-ta').addEventListener('input', (e) => {
+    // Rich Schema Editor (Highlight + Underline PK via button or Ctrl+U)
+    const schemaEditor = container.querySelector('#er-schema-editor');
+    const syncSchema = () => {
       const data = getData();
-      setData({ ...data, schemaText: e.target.value });
+      setData({
+        ...data,
+        schemaHtml: schemaEditor.innerHTML,
+        schemaText: schemaEditor.innerText
+      });
+    };
+
+    schemaEditor.addEventListener('input', syncSchema);
+
+    function applyUnderlinePK() {
+      schemaEditor.focus();
+      document.execCommand('underline', false, null);
+      syncSchema();
+    }
+
+    container.querySelector('#btn-underline-pk').addEventListener('mousedown', (e) => {
+      // Prevent mousedown from collapsing the user's text selection inside schemaEditor!
+      e.preventDefault();
+      applyUnderlinePK();
     });
+
+    schemaEditor.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'u') {
+        e.preventDefault();
+        applyUnderlinePK();
+      }
+    });
+
     container.querySelector('#er-sql-ta').addEventListener('input', (e) => {
       const data = getData();
       setData({ ...data, sqlText: e.target.value });
@@ -608,8 +692,10 @@ export function renderPracticeERSql(container) {
 
     // Check Ý a (E-R & Schema)
     container.querySelector('#btn-check-er-all').addEventListener('click', () => {
+      syncSchema();
       const data = getData();
-      erGrade = gradeERDiagram(data.entities, data.relations, ex.answerEntities, ex.answerRelations);
+      const normalizedRels = data.relations.map((r) => ({ ...r, card: normalizeTypedCard(r.card) }));
+      erGrade = gradeERDiagram(data.entities, normalizedRels, ex.answerEntities, ex.answerRelations);
       schemaGrade = gradeEssayAnswer({ rubric: ex.schemaRubric }, data.schemaText);
       render();
     });
@@ -618,7 +704,14 @@ export function renderPracticeERSql(container) {
       const data = getData();
       const sampleEntities = ex.answerEntities.map((e) => ({ ...e, attrs: e.attrs.map((a) => ({ ...a })) }));
       const sampleRels = ex.answerRelations.map((r, i) => ({ ...r, id: `rel-s-${i}` }));
-      setData({ ...data, entities: sampleEntities, relations: sampleRels, schemaText: ex.schemaSample });
+      const sampleHtml = formatSampleSchemaHtml(ex.schemaSample);
+      setData({
+        ...data,
+        entities: sampleEntities,
+        relations: sampleRels,
+        schemaHtml: sampleHtml,
+        schemaText: ex.schemaSample
+      });
       erGrade = gradeERDiagram(sampleEntities, sampleRels, ex.answerEntities, ex.answerRelations);
       schemaGrade = gradeEssayAnswer({ rubric: ex.schemaRubric }, ex.schemaSample);
       render();
@@ -658,6 +751,20 @@ export function renderPracticeERSql(container) {
       setData({ ...data, openText: ex.openSample });
       openGrade = gradeEssayAnswer({ rubric: ex.openRubric }, ex.openSample);
       showOpenAnswer = true;
+      render();
+    });
+
+    // Optional Rubric criteria toggles (hidden by default!)
+    container.querySelector('#btn-toggle-schema-crit')?.addEventListener('click', () => {
+      showSchemaCriteria = !showSchemaCriteria;
+      render();
+    });
+    container.querySelector('#btn-toggle-sql-crit')?.addEventListener('click', () => {
+      showSqlCriteria = !showSqlCriteria;
+      render();
+    });
+    container.querySelector('#btn-toggle-open-crit')?.addEventListener('click', () => {
+      showOpenCriteria = !showOpenCriteria;
       render();
     });
   }

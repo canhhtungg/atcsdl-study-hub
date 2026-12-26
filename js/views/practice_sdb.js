@@ -5,6 +5,7 @@ export const SDB_EXERCISES = [
   {
     id: 'sdb-943',
     title: 'Mã đề 943 — Bẫy |T| < k (N = 6, k = 2)',
+    promptHtml: `<p><strong>Đề bài (Đề chính thức Mã 943 — Câu 3, 4 điểm):</strong> Cho bảng SDB <code>NhanVien</code> gồm 6 bản ghi bên dưới và công thức đặc trưng <code>C = (Phong = 'Marketing') ∧ (Tuoi = 42) ∧ (GioiTinh = 'M')</code>. Khi hệ thống áp dụng kiểm soát kích cỡ tập truy vấn với <code>k = 2</code>: (a) Các thống kê trên <code>C</code> có phải nhạy cảm không? Vì sao? (b) Thực hiện tấn công Trình theo dõi tính <code>Count(C)</code> và <code>Sum(C, Luong)</code>. (c) Viết chuỗi các câu lệnh SQL theo cách tấn công đó.</p>`,
     N: 6,
     k: 2,
     formulaC: "C = (Phong = 'Marketing') ∧ (Tuoi = 42) ∧ (GioiTinh = 'M')",
@@ -36,6 +37,7 @@ SELECT SUM(Luong) AS Sum_T FROM NhanVien WHERE GioiTinh = 'M' AND NOT (Phong = '
   {
     id: 'sdb-nv7',
     title: 'NhanVien mẫu — Tracker Kiểu 1 & Kiểu 2 (N = 7, k = 2)',
+    promptHtml: `<p><strong>Đề bài (Bài tập mẫu Chương 5 — SDB Tracker):</strong> Cho bảng SDB <code>NhanVien</code> gồm 7 bản ghi và công thức <code>C = (Ten = 'Nam') ∧ (ChucVu = 'Phó phòng')</code> với ngưỡng kiểm soát kích cỡ <code>k = 2</code>. Hãy chứng minh <code>C</code> nhạy cảm, thực hiện tấn công Trình theo dõi tính <code>Count(C)</code>, <code>Sum(Luong, C)</code> và viết đầy đủ chuỗi câu lệnh SQL tương ứng.</p>`,
     N: 7,
     k: 2,
     formulaC: "C = (Ten = 'Nam') ∧ (ChucVu = 'Phó phòng')",
@@ -67,6 +69,7 @@ SELECT SUM(Luong) AS Sum_T FROM NhanVien WHERE Ten = N'Nam' AND ChucVu != N'Phó
   {
     id: 'sdb-at15',
     title: 'AT15 Đề 1 — Bảng NhanVien (N = 5, giả sử k = 2)',
+    promptHtml: `<p><strong>Đề bài (AT15 Đề số 01 — Câu 3, 4 điểm):</strong> Cho bảng SDB <code>NhanVien</code> gồm 5 bản ghi và <code>C = (Phong = 'Tổ chức') ∧ (Tuoi = 33) ∧ (GioiTinh = 'F')</code> (đề không nêu <code>k</code> → chủ động giả sử <code>k = 2</code>). Hãy giải thích <code>Count(C)</code> và <code>Sum(C, Lương)</code> có nhạy cảm không, tìm cách tấn công tính các thống kê trên <code>C</code> và viết câu lệnh SQL thực hiện.</p>`,
     N: 5,
     k: 2,
     formulaC: "C = (Phong = 'Tổ chức') ∧ (Tuoi = 33) ∧ (GioiTinh = 'F')",
@@ -104,6 +107,7 @@ export function renderPracticeSDB(container) {
   let activeId = SDB_EXERCISES[0].id;
   let calcResult = null;
   let sqlResult = null;
+  let showSqlCriteria = false;
   let showAns = false;
 
   const drafts = {};
@@ -150,9 +154,10 @@ export function renderPracticeSDB(container) {
 
       <div class="card" style="margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <h3 class="card-title" style="margin:0;">Bảng dữ liệu <code>NhanVien</code> (N = ${ex.N}, k = ${ex.k} → miền hợp lệ [${ex.k}, ${maxAllowed}])</h3>
+          <h3 class="card-title" style="margin:0;">Đề bài &amp; Bảng dữ liệu <code>NhanVien</code> (N = ${ex.N}, k = ${ex.k})</h3>
           <span class="pill accent">${ex.formulaC}</span>
         </div>
+        <div style="font-size:13.8px;margin-bottom:10px;">${ex.promptHtml}</div>
         <div class="table-wrap" style="margin:0;">
           <table class="hairline-table">
             <thead><tr><th>ID</th><th>Ten</th><th>ChucVu</th><th>Phong</th><th class="center">Tuoi</th><th class="center">GioiTinh</th><th class="center">Luong</th></tr></thead>
@@ -198,13 +203,19 @@ export function renderPracticeSDB(container) {
               <div class="grade-result-box" style="border-radius:var(--radius-md);border:1px solid var(--border-hairline);">
                 <div class="grade-result-head">
                   <strong>Kết quả kiểm tra SQL</strong>
-                  <span class="pill ${sqlResult.passed ? 'success' : 'danger'}">${sqlResult.passed ? 'PASS' : 'FAIL'} · ${sqlResult.percentage}%</span>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="pill ${sqlResult.passed ? 'success' : 'danger'}">${sqlResult.passed ? 'PASS' : 'FAIL'} · ${sqlResult.percentage}%</span>
+                    <button type="button" class="btn-ghost-sm" id="btn-sdb-toggle-crit">${showSqlCriteria ? 'Ẩn tiêu chí' : 'Xem tiêu chí'}</button>
+                  </div>
                 </div>
-                <ul class="rubric-list">
-                  ${sqlResult.criteriaResults.map((c) => `
-                    <li class="rubric-item ${c.hit ? 'hit' : 'miss'}"><span class="rubric-icon">${c.hit ? '✓' : '✗'}</span><span>${esc(c.label)}</span></li>
-                  `).join('')}
-                </ul>
+                <div class="muted">${esc(sqlResult.feedback)}</div>
+                ${showSqlCriteria ? `
+                  <ul class="rubric-list">
+                    ${sqlResult.criteriaResults.map((c) => `
+                      <li class="rubric-item ${c.hit ? 'hit' : 'miss'}"><span class="rubric-icon">${c.hit ? '✓' : '✗'}</span><span>${esc(c.label)}</span></li>
+                    `).join('')}
+                  </ul>
+                ` : ''}
               </div>
             ` : ''}
             ${showAns ? `
@@ -284,6 +295,11 @@ export function renderPracticeSDB(container) {
 
     container.querySelector('#btn-toggle-sdb-ans').addEventListener('click', () => {
       showAns = !showAns;
+      render();
+    });
+
+    container.querySelector('#btn-sdb-toggle-crit')?.addEventListener('click', () => {
+      showSqlCriteria = !showSqlCriteria;
       render();
     });
   }

@@ -12,6 +12,12 @@ export const IL_EXERCISES = [
   {
     id: 'il-at20-row',
     title: 'AT20 Mã 831 — Integrity Lock theo HÀNG (k0..k3)',
+    promptHtml: `<p><strong>Đề bài (AT20 Mã đề 831 — Câu 3, 4 điểm):</strong> Cho bảng CSDL đa mức bên dưới.</p>
+      <ol style="margin:6px 0 0;padding-left:20px;">
+        <li><strong>Ý a:</strong> Giải thích hoạt động của TFE (Trusted Front End) trong kiến trúc Khóa toàn vẹn. Áp dụng kiến trúc Khóa toàn vẹn gắn <em>Tem</em> cho bảng với 4 khóa bí mật <code>k0, k1, k2, k3</code>, <strong>mỗi khóa dùng cho một hàng</strong>.</li>
+        <li><strong>Ý b:</strong> Sau khi gắn tem, người dùng <code>Minhph</code> có nhãn <code>S</code> sẽ được các quyền truy nhập gì (<code>R</code>, <code>W</code>, <code>R, W</code>) vào từng ô?</li>
+        <li><strong>Ý c:</strong> Mô tả tính toàn vẹn khi người dùng truy xuất dữ liệu sau khi được gắn Tem.</li>
+      </ol>`,
     modeLabel: 'Mỗi khóa dùng cho MỘT HÀNG (k0 → H1, k1 → H2, k2 → H3, k3 → H4)',
     userLabel: 'Minhph (nhãn S)',
     cols: ['HoTen', 'NamSinh', 'ChucVu', 'Luong'],
@@ -29,6 +35,12 @@ Khi truy xuất: Untrusted DBMS gửi (Dữ liệu, Nhãn, Tem) về TFE; TFE d�
   {
     id: 'il-at9-col',
     title: 'AT9 Đề 3 — Integrity Lock theo CỘT (K1..K4)',
+    promptHtml: `<p><strong>Đề bài (AT9 Đề số 03 — Câu 3, 3 điểm):</strong> Mô tả kiến trúc Integrity Lock (dùng cho DBMS nào? tại sao gọi là khóa toàn vẹn?) và áp dụng cho bảng bên dưới:</p>
+      <ol style="margin:6px 0 0;padding-left:20px;">
+        <li><strong>Ý a:</strong> Gắn tem cho CSDL trên với 4 khóa bí mật <code>K1, K2, K3, K4</code>, <strong>mỗi khóa cho một cột</strong>.</li>
+        <li><strong>Ý b:</strong> Giả sử <code>userA</code> có nhãn <code>S</code> thì được những quyền truy nhập gì vào từng ô?</li>
+        <li><strong>Ý c:</strong> Mô tả tính toàn vẹn khi các user truy xuất dữ liệu vào bảng trên.</li>
+      </ol>`,
     modeLabel: 'Mỗi khóa dùng cho MỘT CỘT (K1 → HoTen, K2 → Tuoi, K3 → ChucVu, K4 → Luong)',
     userLabel: 'userA (nhãn S)',
     cols: ['HoTen', 'Tuoi', 'ChucVu', 'Luong'],
@@ -70,6 +82,7 @@ export function renderPracticeBlpIl(container) {
   let ilCheckedStamps = false;
   let ilCheckedPerms = false;
   let ilEssayGrade = null;
+  let showIlCriteria = false;
   let showIlAns = false;
 
   function getIlEx() {
@@ -121,6 +134,11 @@ export function renderPracticeBlpIl(container) {
     }
 
     return `
+      <div class="card" style="margin-bottom:16px;">
+        <h3 class="card-title">Đề bài (Chương 2.2 — Multi-level Security &amp; Bell-Lapadula)</h3>
+        <p style="margin:0;font-size:13.8px;">Cho bảng <code>SinhVien</code> gồm 5 cột gắn nhãn: <code>MaSV (C)</code>, <code>Hoten (C)</code>, <code>Diem (S)</code>, <code>SoLanKyLuat (TS)</code>, <code>ChucVu (C)</code> và 3 lớp người dùng: <code>Lớp trưởng (TS)</code>, <code>Lớp phó (S)</code>, <code>Sinh viên (C)</code>. Hãy lập ma trận phân quyền đầy đủ (<code>R</code>, <code>W</code>, <code>R, W</code>) theo mô hình Bell-Lapadula.</p>
+      </div>
+
       <section class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
@@ -175,6 +193,11 @@ export function renderPracticeBlpIl(container) {
     const totalCells = ex.rows.length * ex.cols.length;
 
     return `
+      <div class="card" style="margin-bottom:16px;">
+        <h3 class="card-title">Đề bài — ${ex.title}</h3>
+        <div style="font-size:13.8px;">${ex.promptHtml}</div>
+      </div>
+
       <!-- Ý a: Interactive Stamp Table -->
       <section class="card" style="margin-bottom:16px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
@@ -287,11 +310,17 @@ export function renderPracticeBlpIl(container) {
               <div class="grade-result-box" style="border-radius:var(--radius-md);border:1px solid var(--border-hairline);">
                 <div class="grade-result-head">
                   <strong>Kết quả tự luận Ý c</strong>
-                  <span class="pill ${ilEssayGrade.passed ? 'success' : 'danger'}">${ilEssayGrade.passed ? 'PASS' : 'FAIL'} · ${ilEssayGrade.percentage}%</span>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <span class="pill ${ilEssayGrade.passed ? 'success' : 'danger'}">${ilEssayGrade.passed ? 'PASS' : 'FAIL'} · ${ilEssayGrade.percentage}%</span>
+                    <button type="button" class="btn-ghost-sm" id="btn-il-toggle-crit">${showIlCriteria ? 'Ẩn tiêu chí' : 'Xem tiêu chí'}</button>
+                  </div>
                 </div>
-                <ul class="rubric-list">
-                  ${ilEssayGrade.criteriaResults.map((c) => `<li class="rubric-item ${c.hit ? 'hit' : 'miss'}"><span class="rubric-icon">${c.hit ? '✓' : '✗'}</span><span>${c.label}</span></li>`).join('')}
-                </ul>
+                <div class="muted">${ilEssayGrade.feedback}</div>
+                ${showIlCriteria ? `
+                  <ul class="rubric-list">
+                    ${ilEssayGrade.criteriaResults.map((c) => `<li class="rubric-item ${c.hit ? 'hit' : 'miss'}"><span class="rubric-icon">${c.hit ? '✓' : '✗'}</span><span>${c.label}</span></li>`).join('')}
+                  </ul>
+                ` : ''}
               </div>
             ` : ''}
             ${showIlAns ? `
@@ -386,6 +415,11 @@ export function renderPracticeBlpIl(container) {
       d.essay = ex.integritySample;
       ilEssayGrade = gradeEssayAnswer({ rubric: INTEGRITY_RUBRIC }, d.essay);
       showIlAns = true;
+      render();
+    });
+
+    container.querySelector('#btn-il-toggle-crit')?.addEventListener('click', () => {
+      showIlCriteria = !showIlCriteria;
       render();
     });
   }
