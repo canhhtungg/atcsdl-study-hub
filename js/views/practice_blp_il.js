@@ -272,7 +272,7 @@ export function renderPracticeBlpIl(container) {
                     return `
                       <td>
                         <div style="font-size:12px;margin-bottom:4px;"><strong>${val}</strong> <span class="pill" style="padding:1px 6px;font-size:11px;">${lbl}</span></div>
-                        <input class="matrix-input ${cls}" data-st-r="${rIdx}" data-st-c="${cIdx}" value="${curVal.replace(/"/g, '&quot;')}" placeholder="E_${key}(${val} + ${lbl})" />
+                        <input class="matrix-input ${cls}" data-st-r="${rIdx}" data-st-c="${cIdx}" value="${curVal.replace(/"/g, '&quot;')}" placeholder="Nhập tem..." />
                       </td>
                     `;
                   }).join('')}

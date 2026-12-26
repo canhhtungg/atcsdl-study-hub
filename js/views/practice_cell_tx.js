@@ -181,7 +181,7 @@ export function renderPracticeCellTx(container) {
         </div>
         <h3 class="card-title">Bài 2 — Viết SQL Giao dịch chuyển ${ex.txAmount} từ <code>account_A</code> sang <code>account_B</code></h3>
         <div class="check-side-grid">
-          <textarea id="tx-sql-ta" class="sql-editor-box" rows="3" spellcheck="false" placeholder="START TRANSACTION;&#10;UPDATE account_A ...;&#10;COMMIT WORK; -- hoặc ROLLBACK nếu lỗi">${txDraft.replace(/</g, '&lt;')}</textarea>
+          <textarea id="tx-sql-ta" class="sql-editor-box" rows="3" spellcheck="false" placeholder="Nhập câu lệnh SQL mô tả giao dịch...">${txDraft.replace(/</g, '&lt;')}</textarea>
           <div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <button type="button" class="btn-primary" id="btn-tx-check" style="height:32px;font-size:12.5px;">Kiểm tra SQL Giao dịch</button>

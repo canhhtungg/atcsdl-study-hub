@@ -177,10 +177,10 @@ export function renderPracticeSDB(container) {
       <section class="card" style="margin-bottom:16px;">
         <h3 class="card-title">Ý a &amp; b — Kiểm chứng bước tách Tracker Kiểu 1 (C = A ∧ B, T = A ∧ ¬B)</h3>
         <div class="form-row">
-          <div class="field"><label for="sdb-in-a">Lực lượng |A|</label><input id="sdb-in-a" type="number" value="${esc(d.sizeA)}" placeholder="VD: 3" /></div>
-          <div class="field"><label for="sdb-in-t">Lực lượng |T| = |A ∧ ¬B|</label><input id="sdb-in-t" type="number" value="${esc(d.sizeT)}" placeholder="VD: 2" /></div>
-          <div class="field"><label for="sdb-in-cc">Kết quả Count(C)</label><input id="sdb-in-cc" type="number" value="${esc(d.countC)}" placeholder="VD: 1" /></div>
-          <div class="field"><label for="sdb-in-sum">Kết quả Sum(Luong, C)</label><input id="sdb-in-sum" type="number" value="${esc(d.sumC)}" placeholder="VD: ${ex.expectedSum}" /></div>
+          <div class="field"><label for="sdb-in-a">Lực lượng |A|</label><input id="sdb-in-a" type="number" value="${esc(d.sizeA)}" placeholder="Nhập số" /></div>
+          <div class="field"><label for="sdb-in-t">Lực lượng |T| = |A ∧ ¬B|</label><input id="sdb-in-t" type="number" value="${esc(d.sizeT)}" placeholder="Nhập số" /></div>
+          <div class="field"><label for="sdb-in-cc">Kết quả Count(C)</label><input id="sdb-in-cc" type="number" value="${esc(d.countC)}" placeholder="Nhập số" /></div>
+          <div class="field"><label for="sdb-in-sum">Kết quả Sum(Luong, C)</label><input id="sdb-in-sum" type="number" value="${esc(d.sumC)}" placeholder="Nhập số" /></div>
           <button type="button" class="btn-primary" id="btn-check-sdb-num" style="height:34px;">Kiểm tra kết quả</button>
           <button type="button" class="btn-secondary-sm" id="btn-fill-sdb-num" style="height:34px;">Điền mẫu</button>
         </div>
@@ -195,7 +195,7 @@ export function renderPracticeSDB(container) {
       <section class="card">
         <h3 class="card-title">Ý c — Viết chuỗi câu lệnh SQL tính Count(C) và Sum(Luong, C)</h3>
         <div class="check-side-grid">
-          <textarea id="sdb-sql-ta" class="sql-editor-box" rows="3" spellcheck="false" placeholder="SELECT COUNT(*) FROM NhanVien WHERE ...;&#10;SELECT SUM(Luong) FROM NhanVien WHERE ...;">${esc(d.sql)}</textarea>
+          <textarea id="sdb-sql-ta" class="sql-editor-box" rows="3" spellcheck="false" placeholder="Nhập chuỗi câu lệnh SQL...">${esc(d.sql)}</textarea>
           <div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
               <button type="button" class="btn-primary" id="btn-check-sdb-sql" style="height:32px;font-size:12.5px;">Kiểm tra SQL</button>
