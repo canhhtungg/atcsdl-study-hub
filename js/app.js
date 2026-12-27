@@ -75,14 +75,18 @@ function toggleSidebar() {
 function renderSidebarDays() {
   const state = getState();
   sidebarDaysEl.innerHTML = DAYS.map((d) => {
-    const doneQuiz = d.quizzes.filter((q) => state.quizAnswers[q.id] === q.answer).length;
-    const doneOral = d.oral.filter((o) => state.oralStatus[o.id] === 'solid').length;
-    const allDone = doneQuiz === d.quizzes.length && doneOral === d.oral.length;
+    const totalCheck = d.checklist.length;
+    const doneCheck = d.checklist.filter((_, idx) => Boolean(state.checklists[`d${d.day}-${idx}`])).length;
+    const checkClass = doneCheck === totalCheck && totalCheck > 0
+      ? 'is-done'
+      : doneCheck > 0
+        ? 'is-progress'
+        : '';
     return `
       <a href="#/day/${d.day}/theory" class="nav-item" data-route="day-${d.day}">
         <span class="nav-day-num">${d.day}</span>
         <span class="nav-day-label">${d.shortTitle}</span>
-        ${allDone ? `<span class="nav-badge is-done">✓</span>` : ''}
+        <span class="nav-badge ${checkClass}" title="Checklist Ngày ${d.day}: ${doneCheck}/${totalCheck} hoàn thành">${doneCheck}/${totalCheck}</span>
       </a>
     `;
   }).join('');
