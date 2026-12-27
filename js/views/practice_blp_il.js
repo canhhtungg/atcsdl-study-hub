@@ -57,9 +57,13 @@ Khi người dùng truy xuất: TFE giải mã/tính lại tem từ (Dữ liệu
   }
 ];
 
-function blpForS(objLabel) {
-  if (objLabel === 'C') return 'R';
-  if (objLabel === 'S') return 'R, W';
+const BLP_LEVELS = ['U', 'C', 'S', 'TS'];
+
+function blpPerm(userClearance, objLabel) {
+  const s = BLP_LEVELS.indexOf(userClearance || 'S');
+  const o = BLP_LEVELS.indexOf(objLabel);
+  if (s > o) return 'R';
+  if (s === o) return 'R, W';
   return 'W';
 }
 
@@ -310,7 +314,7 @@ export function renderPracticeBlpIl(container) {
                 <tr>
                   <td><strong>H${rIdx + 1} (${row.cells[0][0]})</strong></td>
                   ${row.cells.map(([_val, lbl], cIdx) => {
-                    const exp = blpForS(lbl);
+                    const exp = blpPerm(ex.userClearance || 'S', lbl);
                     const cur = d.perms[rIdx][cIdx];
                     const hit = cur === exp;
                     if (ilCheckedPerms && hit) permOk += 1;
@@ -455,7 +459,7 @@ export function renderPracticeBlpIl(container) {
       render();
     });
     container.querySelector('#btn-il-fill-perms').addEventListener('click', () => {
-      d.perms = ex.rows.map((row) => row.cells.map(([_v, lbl]) => blpForS(lbl)));
+      d.perms = ex.rows.map((row) => row.cells.map(([_v, lbl]) => blpPerm(ex.userClearance || 'S', lbl)));
       ilCheckedPerms = true;
       render();
     });

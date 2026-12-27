@@ -63,36 +63,83 @@ import {
   generateRandomSDB,
   generateRandomIntegrityLock,
   generateRandomCellSuppression,
+  validateCellSuppressionGrid,
   generateRandomOpenEssay
 } from '../js/random_generators.js';
 
 console.log('\n=== RANDOM EXAM GENERATORS STRESS TEST ===');
-for (let i = 0; i < 10; i++) {
+const seenN = new Set();
+const seenK = new Set();
+const seenSec = new Set();
+const seenSdbN = new Set();
+const seenSdbK = new Set();
+const seenIlClear = new Set();
+const seenSysRNodeCounts = new Set();
+
+for (let i = 0; i < 20; i++) {
   const sr = generateRandomSystemR();
+  seenSysRNodeCounts.add(sr.nodesPalette.length);
   if (!gradeSystemRGraph(sr.initialEdges, sr.initialEdges).passed || !gradeSystemRGraph(sr.revokedEdges, sr.revokedEdges).passed) {
-    console.error('[FAIL] Random System R failed grading');
+    console.error('[FAIL] Random System R failed grading:', sr.title);
     process.exit(1);
   }
+
   const sdb = generateRandomSDB();
+  seenSdbN.add(sdb.N);
+  seenSdbK.add(sdb.k);
+  const maxAllowed = sdb.N - sdb.k;
+  if (!(sdb.expectedMinA >= sdb.k && sdb.expectedMinA <= maxAllowed && (sdb.expectedMinA - 1) >= sdb.k)) {
+    console.error('[FAIL] Random SDB tracker bounds invalid:', sdb.title);
+    process.exit(1);
+  }
   if (!gradeEssayAnswer({ rubric: sdb.sqlRubric }, sdb.sampleSql).passed) {
-    console.error('[FAIL] Random SDB SQL failed grading');
+    console.error('[FAIL] Random SDB SQL failed grading:', sdb.title);
     process.exit(1);
   }
+
   const il = generateRandomIntegrityLock();
-  if (il.rows.length !== 4 || !il.keyForCell(0, 0)) {
-    console.error('[FAIL] Random Integrity Lock invalid');
+  seenIlClear.add(il.userClearance);
+  if (il.rows.length < 3 || !il.keyForCell(0, 0)) {
+    console.error('[FAIL] Random Integrity Lock invalid:', il.title);
     process.exit(1);
   }
+
   const cell = generateRandomCellSuppression();
-  const flat = cell.grid.flatMap((r) => r.cells);
-  const pri = flat.filter((c) => c.expected === 'primary').length;
-  const sec = flat.filter((c) => c.expected === 'secondary').length;
-  if (pri !== 3 || sec !== 1) {
-    console.error(`[FAIL] Random Cell Suppression invalid counts: pri=${pri}, sec=${sec}`);
+  seenN.add(cell.nParam);
+  seenK.add(cell.kPct);
+  seenSec.add(cell.minSecondary);
+  const sampleStates = {};
+  for (const row of cell.grid) {
+    for (const c of row.cells) {
+      sampleStates[c.id] = c.expected;
+    }
+  }
+  const emptyCheck = validateCellSuppressionGrid(cell, {});
+  const okCheck = validateCellSuppressionGrid(cell, sampleStates);
+  if (emptyCheck.passed || !okCheck.passed) {
+    console.error(`[FAIL] Random Cell Suppression validation failed: ${cell.title} | empty=${emptyCheck.passed}, ok=${okCheck.passed} (${okCheck.message})`);
     process.exit(1);
   }
 }
-for (let i = 0; i < 3; i++) {
+
+if (seenN.size < 2 || seenK.size < 4 || seenSec.size < 4) {
+  console.error('[FAIL] Cell Suppression generator lacks diversity:', { n: [...seenN], k: [...seenK], sec: [...seenSec] });
+  process.exit(1);
+}
+if (seenSdbN.size < 4 || seenSdbK.size < 2) {
+  console.error('[FAIL] SDB generator lacks diversity:', { N: [...seenSdbN], k: [...seenSdbK] });
+  process.exit(1);
+}
+if (seenIlClear.size < 4) {
+  console.error('[FAIL] Integrity Lock generator lacks user clearance diversity:', [...seenIlClear]);
+  process.exit(1);
+}
+if (seenSysRNodeCounts.size < 3) {
+  console.error('[FAIL] System R generator lacks topology diversity:', [...seenSysRNodeCounts]);
+  process.exit(1);
+}
+
+for (let i = 0; i < 5; i++) {
   const er = generateRandomER();
   if (
     !gradeERDiagram(er.answerEntities, er.answerRelations, er.answerEntities, er.answerRelations).passed ||
@@ -104,11 +151,11 @@ for (let i = 0; i < 3; i++) {
     process.exit(1);
   }
 }
-for (let i = 0; i < 4; i++) {
+for (let i = 0; i < 7; i++) {
   const oe = generateRandomOpenEssay();
   if (!gradeEssayAnswer(oe, oe.sampleAnswer).passed) {
     console.error(`[FAIL] Random Open Essay failed grading: ${oe.title}`);
     process.exit(1);
   }
 }
-console.log('[PASS] Stress-test 10x System R, 3x E-R, 10x SDB, 10x Integrity Lock, 10x Giấu ô và 4x Tự luận mở đạt 100%.');
+console.log(`[PASS] Stress-test đa dạng đạt 100%: Giấu ô (n=${[...seenN].sort()}, k=${[...seenK].sort()}, bổ sung=${[...seenSec].sort()}) · SDB (N=${[...seenSdbN].sort()}, k=${[...seenSdbK].sort()}) · IL (nhãn=${[...seenIlClear].sort()}) · System R (số nút=${[...seenSysRNodeCounts].sort()}) · 5 E-R · 7 Tự luận mở.`);

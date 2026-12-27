@@ -1,15 +1,22 @@
 import { gradeEssayAnswer } from '../essay_grader.js';
-import { generateRandomCellSuppression } from '../random_generators.js';
+import { generateRandomCellSuppression, validateCellSuppressionGrid } from '../random_generators.js';
 import { practiceTabsBarHtml } from './practice_nav.js';
 
 const PRESET_CELL_EXERCISES = [
   {
     id: 'cell-at9-01',
     title: 'AT9 Đề 1 — Bảng TONGLUONG (n = 1, k = 90%)',
+    tableName: 'TONGLUONG',
+    rowAxisLabel: 'Tuổi \\ Phòng',
+    colLabels: ['Kế hoạch (C1)', 'Marketing (C2)', 'Tài vụ (C3)'],
+    nParam: 1,
     kPct: 90,
+    minSecondary: 1,
     txAmount: 500,
     priCoords: ['(1,2)', '(2,2)', '(2,3)'],
-    secCoord: '(1,3)',
+    secCoords: ['(1,3)'],
+    successNote: 'Chuẩn xác! 3 ô giấu chính (1,2), (2,2), (2,3) và 1 ô giấu bổ sung (1,3) đảm bảo mọi hàng & cột đã giấu đều có ≥ 2 ô.',
+    hintNote: 'Kiểm tra lại: 3 ô giấu chính theo Count ≤ 1 / trội ≥ 90% là (1,2), (2,2), (2,3) và cần giấu bổ sung ô (1,3).',
     colTotals: [20500, 18300, 12700],
     grandTotal: 51500,
     grid: [
@@ -89,15 +96,18 @@ export function renderPracticeCellTx(container) {
 
   function render() {
     const ex = getEx();
+    const nParam = ex.nParam || 1;
+    const tableName = ex.tableName || 'TONGLUONG';
+    const rowAxisLabel = ex.rowAxisLabel || 'Tuổi \\ Phòng';
+    const colLabels = ex.colLabels || ['Kế hoạch (C1)', 'Marketing (C2)', 'Tài vụ (C3)'];
     const txSample = buildTxSample(ex.txAmount);
     const txRubric = buildTxRubric(ex.txAmount);
-    let okCount = 0;
-    const total = 9;
+    const checkRes = cellChecked ? validateCellSuppressionGrid(ex, cellStates) : null;
 
     container.innerHTML = `
       <div class="page-header">
         <h1 class="page-title">Thực hành — Kỹ thuật Giấu ô &amp; Giao dịch SQL</h1>
-        <p class="page-subtitle">Bấm trực tiếp vào từng ô trên bảng TONGLUONG để đánh dấu Giấu chính / Giấu bổ sung, và luyện viết SQL giao dịch chuyển tiền</p>
+        <p class="page-subtitle">Bấm trực tiếp vào từng ô trên bảng thống kê vĩ mô để đánh dấu Giấu chính / Giấu bổ sung (hỗ trợ cả n = 1 &amp; n = 2, nhiều mức k% và mọi cấu hình hình chữ nhật), kèm luyện viết SQL giao dịch</p>
       </div>
 
       ${practiceTabsBarHtml('cell-tx')}
@@ -112,11 +122,11 @@ export function renderPracticeCellTx(container) {
       <!-- Part 1: Interactive Cell Suppression -->
       <section class="card" style="margin-bottom:18px;">
         <div class="callout" style="margin-top:0;margin-bottom:12px;">
-          <strong>Đề bài (${ex.title}):</strong> Cho bảng thống kê vĩ mô <code>TONGLUONG</code> theo Tuổi và Phòng ban. Hãy áp dụng quy tắc giấu ô cho <code>Count ≤ 1</code>, quy tắc <code>Sum</code> "đáp ứng <code>n = 1</code>, trội <code>k = ${ex.kPct}%</code>" và <strong>giấu bổ sung</strong> để xác định tất cả các ô cần giấu.
+          <strong>Đề bài (${ex.title}):</strong> Cho bảng thống kê vĩ mô <code>${tableName}</code>. Hãy áp dụng quy tắc giấu ô cho <code>Count ≤ 1</code>, quy tắc <code>Sum</code> "đáp ứng <strong><code>n = ${nParam}</code></strong>, trội <strong><code>k = ${ex.kPct}%</code></strong>" (${nParam === 1 ? '1 bản ghi lớn nhất chiếm ≥ ' + ex.kPct + '%' : 'tổng 2 bản ghi lớn nhất chiếm ≥ ' + ex.kPct + '%'}) và <strong>giấu bổ sung</strong> (mọi hàng &amp; cột có ô bị giấu phải có ≥ 2 ô bị giấu, số ô bổ sung tối thiểu).
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
           <div>
-            <h3 class="card-title" style="margin:0;">Bài 1 — Kỹ thuật Giấu ô trên bảng <code>TONGLUONG</code> (<code>n = 1, k = ${ex.kPct}%</code>)</h3>
+            <h3 class="card-title" style="margin:0;">Bài 1 — Kỹ thuật Giấu ô trên bảng <code>${tableName}</code> (<code>n = ${nParam}, k = ${ex.kPct}%</code>)</h3>
             <div class="muted" style="font-size:13px;">Bấm liên tiếp vào từng ô để chuyển đổi: <strong>Hiển thị → Giấu chính → Giấu bổ sung</strong>.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -129,7 +139,7 @@ export function renderPracticeCellTx(container) {
         <div class="table-wrap">
           <table class="hairline-table">
             <thead>
-              <tr><th>Tuổi \ Phòng</th><th class="center">Kế hoạch (C1)</th><th class="center">Marketing (C2)</th><th class="center">Tài vụ (C3)</th><th class="center">Tổng lương</th></tr>
+              <tr><th>${rowAxisLabel}</th>${colLabels.map((lbl) => `<th class="center">${lbl}</th>`).join('')}<th class="center">Tổng hàng</th></tr>
             </thead>
             <tbody>
               ${ex.grid.map((row) => `
@@ -137,8 +147,7 @@ export function renderPracticeCellTx(container) {
                   <td><strong>${row.rowLabel}</strong></td>
                   ${row.cells.map((cell) => {
                     const st = cellStates[cell.id] || 'visible';
-                    const isHit = st === cell.expected;
-                    if (cellChecked && isHit) okCount += 1;
+                    const isHit = checkRes ? Boolean(checkRes.verdicts[cell.id]) : false;
                     const borderCls = cellChecked ? (isHit ? 'cell-ok' : 'cell-bad') : '';
                     return `
                       <td class="center">
@@ -154,7 +163,7 @@ export function renderPracticeCellTx(container) {
                 </tr>
               `).join('')}
               <tr>
-                <td><strong>Tổng lương</strong></td>
+                <td><strong>Tổng cột</strong></td>
                 <td class="center"><strong>${ex.colTotals[0]}</strong></td>
                 <td class="center"><strong>${ex.colTotals[1]}</strong></td>
                 <td class="center"><strong>${ex.colTotals[2]}</strong></td>
@@ -164,12 +173,10 @@ export function renderPracticeCellTx(container) {
           </table>
         </div>
 
-        ${cellChecked ? `
-          <div class="callout ${okCount === total ? 'info' : 'warn'}" style="margin-bottom:0;">
-            <strong>Kết quả: ${okCount}/${total} ô chính xác.</strong>
-            ${okCount === total
-              ? `Chuẩn xác! 3 ô giấu chính ${ex.priCoords.join(', ')} và ô giấu bổ sung ${ex.secCoord} đảm bảo mọi hàng & cột đã giấu đều có ≥ 2 ô.`
-              : `Kiểm tra lại: 3 ô giấu chính theo Count ≤ 1 / trội ≥ ${ex.kPct}% là ${ex.priCoords.join(', ')} và cần giấu bổ sung ô ${ex.secCoord}.`}
+        ${checkRes ? `
+          <div class="callout ${checkRes.passed ? 'info' : 'warn'}" style="margin-bottom:0;">
+            <strong>Kết quả: ${checkRes.okCells}/${checkRes.totalCells} ô chính xác.</strong>
+            ${checkRes.message}
           </div>
         ` : ''}
       </section>
