@@ -18,19 +18,101 @@ export const day5 = {
     {
       title: '2. Chiến lược mã hóa, TDE, Quản lý khóa & Rủi ro',
       html: `
+        <h4>2.1. Ba chiến lược mã hóa CSDL (theo vị trí triển khai)</h4>
+        <p class="muted" style="margin:0 0 10px;">Điểm khác nhau cốt lõi giữa 3 chiến lược là <strong>mã hóa/giải mã ở tầng nào</strong> và <strong>khóa bí mật nằm ở RAM máy chủ hay máy khách</strong>:</p>
         <div class="table-wrap"><table class="hairline-table">
-          <thead><tr><th>Chiến lược</th><th>Vị trí & Cơ chế</th><th>Ưu / Nhược điểm</th></tr></thead>
+          <thead>
+            <tr>
+              <th style="width:20%;">Chiến lược</th>
+              <th style="width:30%;">Cơ chế &amp; Vị trí khóa</th>
+              <th style="width:25%;">Ưu điểm</th>
+              <th style="width:25%;">Nhược điểm</th>
+            </tr>
+          </thead>
           <tbody>
-            <tr><td><strong>Trong DBMS – Mức lưu trữ</strong></td><td>Mã hóa tệp/đĩa ở Storage layer (Keys ở Server RAM)</td><td>Trong suốt với app; nhưng "được ăn cả ngã về không", không phân quyền theo hàng/cột.</td></tr>
-            <tr><td><strong>Trong DBMS – Mức CSDL</strong></td><td>Mã hóa bảng/hàng/cột trong DBMS engine</td><td>Chi tiết, trong suốt với app; nhưng giảm hiệu suất và phức tạp lập chỉ mục (index).</td></tr>
-            <tr><td><strong>Ngoài DBMS – Mức ứng dụng</strong></td><td>App mã hóa trước khi gửi xuống DB (Keys ở Client RAM)</td><td>Linh hoạt, bảo vệ cả truyền dẫn, hỗ trợ RBAC tốt; nhưng phải sửa mã nguồn ứng dụng.</td></tr>
+            <tr>
+              <td><strong>1. Trong DBMS – Mức lưu trữ</strong><br><small class="muted">(Storage-level)</small></td>
+              <td>Mã hóa <strong>toàn bộ tệp/thư mục</strong> trên đĩa ở tầng lưu trữ (Storage layer).<br>Khóa (<code>Keys</code>) ở <strong>Server RAM</strong>; dữ liệu lên DBMS engine là bản rõ.</td>
+              <td><strong>Trong suốt với ứng dụng</strong> (không cần sửa code app); chống mất trộm ổ đĩa/tệp vật lý.</td>
+              <td>Kiểu <strong>"được ăn cả, ngã về không"</strong>: chỉ khóa cả file, <strong>không phân quyền</strong> theo bảng/hàng/cột hay theo user (admin đọc được hết).</td>
+            </tr>
+            <tr>
+              <td><strong>2. Trong DBMS – Mức CSDL</strong><br><small class="muted">(Database-level)</small></td>
+              <td>Mã hóa trực tiếp trong <strong>DBMS engine</strong> theo lược đồ ở từng <strong>bảng, hàng hoặc cột</strong>.<br>Cả <code>Data</code> và <code>Keys</code> nằm ở <strong>Server RAM</strong>.</td>
+              <td>Bảo vệ <strong>chi tiết</strong> tới từng cột/hàng nhạy cảm; vẫn <strong>trong suốt với ứng dụng</strong>.</td>
+              <td><strong>Giảm hiệu suất</strong> truy vấn và gây <strong>phức tạp khi lập chỉ mục (index)</strong> trên cột mã hóa.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Ngoài DBMS – Mức ứng dụng</strong><br><small class="muted">(Application-level)</small></td>
+              <td><strong>Ứng dụng tự mã hóa</strong> trước khi gửi xuống DB và tự giải mã khi đọc về.<br>Cả <code>Data</code> và <code>Keys</code> nằm ở <strong>Client RAM</strong> (DBMS chỉ giữ bản mã).</td>
+              <td><strong>Bảo vệ cả dữ liệu trên đường truyền</strong>; linh hoạt chọn thuật toán; mở rộng tốt &amp; <strong>hỗ trợ RBAC tốt</strong> (kể cả DBA cũng không thấy bản rõ).</td>
+              <td>Bắt buộc <strong>sửa đổi mã nguồn / kiến trúc ứng dụng</strong> khi triển khai.</td>
+            </tr>
           </tbody>
         </table></div>
+
+        <pre><code>SO SÁNH NHANH LUỒNG DỮ LIỆU &amp; VỊ TRÍ KHÓA (SLIDE CHƯƠNG 4):
+  (a) MỨC LƯU TRỮ              (b) MỨC CSDL                  (c) MỨC ỨNG DỤNG
+  [Application]                [Application]                 [Application: Data + Keys + Enc/Dec]
+        │ (bản rõ)                   │ (bản rõ)                    │ (bản mã — an toàn đường truyền)
+        ▼                            ▼                             ▼
+  [DBMS Engine: Data]          [DBMS Engine: Data+Keys+Enc]  [DBMS Engine] (chỉ thấy bản mã)
+        │                            │                             │
+  [Storage: Keys + Enc/Dec]    [Storage Layer]               [Storage Layer]
+        ▼                            ▼                             ▼
+  [(Encrypted Data trên đĩa)]  [(Encrypted Data trên đĩa)]   [(Encrypted Data trên đĩa)]</code></pre>
+
+        <h4>2.2. Truy vấn trên dữ liệu đã mã hóa</h4>
+        <p class="muted" style="margin:0 0 6px;">Khi dữ liệu đã thành bản mã, các phép so sánh/tính toán SQL thông thường không chạy trực tiếp được nếu không giải mã. Các hướng xử lý gồm:</p>
         <ul>
-          <li><strong>Truy vấn trên bản mã:</strong> <em>Đồng cấu riêng tư</em> (tính trực tiếp trên bản mã) · <em>Bảo toàn thứ tự</em> (so sánh <code>&lt;, &gt;, =</code> và lập index) · <em>So sánh nhanh</em> (giải mã byte-by-byte). Kiến trúc: <em>Proxy-based</em> (CryptDB, Monomi, ZeroDB, CipherCloud) vs <em>Proxy-less</em>.</li>
-          <li><strong>TDE (Transparent Data Encryption):</strong> tự động mã hóa/giải mã trong suốt với app (tốn thêm ~32–48 byte/hàng). SQL Server mã hóa <code>.MDF</code> &amp; <code>.LDF</code> bằng AES/3DES qua 4 bước: <code>DMK → Chứng chỉ → DEK → Mã hóa</code>.</li>
-          <li><strong>Quản lý khóa & Rủi ro:</strong> nơi lưu khóa, số lượng khóa, tần suất đổi khóa, <em>Phân phối khóa</em> (1 bên tạo truyền qua kênh an toàn) vs <em>Thỏa thuận khóa</em> (nhiều bên cùng thiết lập qua kênh công khai). <strong>4 rủi ro:</strong> mất khóa, khóa kém ngẫu nhiên, lỗi thực thi lộ mẫu, truy cập khóa gián tiếp (phòng bằng <strong>Honeycombing</strong>).</li>
+          <li><strong>Mã hóa đồng cấu riêng tư (<em>Privacy Homomorphism</em>):</strong> cho phép <strong>tính toán trực tiếp trên bản mã</strong> (cộng, nhân…) mà kết quả sau giải mã khớp với tính trên bản rõ.</li>
+          <li><strong>Mã hóa bảo toàn thứ tự (<em>Order-Preserving Encryption — OPE</em>):</strong> giữ nguyên quan hệ thứ tự lớn/nhỏ của bản rõ → cho phép so sánh <code>=</code>, <code>&lt;</code>, <code>&gt;</code> và <strong>lập chỉ mục (index)</strong> ngay trên bản mã.</li>
+          <li><strong>Mã hóa so sánh nhanh (<em>Fast Comparison</em>):</strong> giải mã từng phần <em>byte-by-byte</em> và dừng ngay tại byte khác biệt đầu tiên để tăng tốc so sánh.</li>
+          <li><strong>2 kiến trúc hệ thống:</strong> <strong>Proxy-based</strong> (đặt máy chủ trung gian xử lý mã/giải truy vấn: <code>CryptDB</code>, <code>Monomi</code>, <code>ZeroDB</code>, <code>CipherCloud</code>) vs <strong>Proxy-less</strong> (không dùng proxy; metadata đặt ở client hoặc cloud).</li>
         </ul>
+
+        <h4>2.3. Mã hóa dữ liệu trong suốt (TDE — Transparent Data Encryption)</h4>
+        <ul>
+          <li><strong>Cơ chế:</strong> tự động mã hóa dữ liệu nhạy cảm (số thẻ tín dụng, CCCD…) khi ghi xuống đĩa và tự động giải mã cho người dùng/ứng dụng có quyền — <strong>không cần sửa code ứng dụng</strong>.</li>
+          <li><strong>Hạn chế:</strong> tốn thêm trung bình <strong>32–48 byte/hàng</strong> cho mỗi cột được mã hóa; chỉ ảnh hưởng hiệu năng khi truy vấn tác động tới cột mã hóa.</li>
+          <li><strong>Ví dụ trên SQL Server:</strong> dùng <strong>AES</strong> hoặc <strong>3DES</strong> để mã hóa đồng thời tệp dữ liệu <code>.MDF</code> và tệp nhật ký giao dịch <code>.LDF</code> theo <strong>4 bước phân cấp</strong>:
+            <ol style="margin-top:6px;">
+              <li>Tạo khóa chủ CSDL <strong><code>DMK</code></strong> (<em>Database Master Key</em>).</li>
+              <li>Tạo <strong>Chứng chỉ (Certificate)</strong> được bảo vệ bằng <code>DMK</code>.</li>
+              <li>Tạo khóa mã hóa CSDL <strong><code>DEK</code></strong> (<em>Database Encryption Key</em>) được bảo vệ bằng Chứng chỉ.</li>
+              <li><strong>Bật thực hiện mã hóa</strong> trên CSDL.</li>
+            </ol>
+          </li>
+        </ul>
+
+        <h4>2.4. Bảo vệ Bí mật – Toàn vẹn, Quản lý khóa &amp; 4 Rủi ro</h4>
+        <ul>
+          <li><strong>Bảo vệ bí mật &amp; toàn vẹn:</strong>
+            <em>Bí mật</em> phải chặn cả <strong>truy cập trực tiếp</strong> (đánh cắp khóa) lẫn <strong>truy cập gián tiếp</strong> (xâm nhập ứng dụng/dịch vụ cầm khóa, đặc biệt kiểm soát quyền quản trị viên/DBA).
+            <em>Toàn vẹn</em> dùng mã hóa đối xứng hoặc <strong>mã xác thực thông báo (<code>MAC</code>)</strong> để phát hiện sửa đổi trái phép.
+          </li>
+          <li><strong>Quản lý khóa:</strong> cần xác định rõ <em>nơi lưu khóa</em>, <em>ai được truy cập</em>, <em>số lượng khóa</em>, <em>giới hạn user ủy quyền</em> và <em>tần suất đổi khóa</em>. Phân biệt 2 cơ chế trao đổi khóa:
+            <ul>
+              <li><strong>Phân phối khóa (<em>Key distribution</em>):</strong> <strong>1 bên</strong> chọn khóa bí mật rồi truyền cho các bên khác qua <strong>kênh an toàn</strong>.</li>
+              <li><strong>Thỏa thuận khóa (<em>Key agreement</em>):</strong> <strong>2 hay nhiều bên</strong> cùng liên kết thiết lập khóa bí mật qua <strong>kênh công khai</strong>.</li>
+            </ul>
+          </li>
+          <li><strong>4 rủi ro chính khi mã hóa CSDL:</strong>
+            <ol style="margin-top:6px;">
+              <li><strong>Mất khóa:</strong> mất vĩnh viễn toàn bộ dữ liệu đã mã hóa bằng khóa đó.</li>
+              <li><strong>Khóa kém ngẫu nhiên:</strong> cơ chế sinh khóa yếu khiến kẻ tấn công dễ đoán ra khóa.</li>
+              <li><strong>Lỗi thực thi mã hóa:</strong> làm lộ quy luật/mẫu (<em>pattern</em>) trong bản mã → suy ra được dữ liệu thật.</li>
+              <li><strong>Truy cập khóa gián tiếp:</strong> lợi dụng app/dịch vụ cầm khóa → phòng bằng cách <strong>tách khóa khỏi mã nguồn</strong>, <strong>xác thực &amp; ủy quyền mỗi lần gọi giải mã</strong> và dùng kỹ thuật <strong>Honeycombing</strong> (hũ mật bẫy kẻ tấn công).</li>
+            </ol>
+          </li>
+        </ul>
+
+        <div class="callout info">
+          <strong>Mẹo nhớ nhanh cho phòng thi:</strong>
+          <strong>Không sửa app (trong suốt)</strong> → Mức lưu trữ, Mức CSDL, TDE.
+          <strong>An toàn cả đường truyền &amp; chặn được DBA</strong> → Mức ứng dụng (nhưng phải sửa app).
+          <strong>4 bước TDE SQL Server</strong> → <code>DMK → Chứng chỉ → DEK → Mã hóa</code> (mã hóa <code>.MDF</code> + <code>.LDF</code>, tốn thêm <code>32–48 byte/hàng</code>).
+        </div>
       `
     },
     {
