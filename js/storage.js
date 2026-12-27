@@ -13,6 +13,7 @@ const DEFAULT_STATE = {
   labDrafts: {},        // { [labId]: string }
   labResults: {},       // { [labId]: { passed, percentage, score, maxScore } }
   checklists: {},       // { [`d${day}-${idx}`]: boolean }
+  theoryMastered: {},   // { [theoryQuestionId]: boolean }
   examDrafts: {},       // { [examId]: string }
   errorLogs: null       // array | null (falls back to DEFAULT_ERROR_LOGS)
 };
@@ -113,6 +114,14 @@ export function toggleChecklist(key, checked) {
     ...state,
     checklists: { ...state.checklists, [key]: Boolean(checked) }
   };
+  persist();
+}
+
+export function toggleTheoryMastered(questionId, mastered) {
+  const next = { ...state.theoryMastered };
+  if (mastered) next[questionId] = true;
+  else delete next[questionId];
+  state = { ...state, theoryMastered: next };
   persist();
 }
 

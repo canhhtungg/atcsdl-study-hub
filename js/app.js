@@ -1,7 +1,9 @@
 import { DAYS, getAllLabs, getAllOral } from '../data/days/index.js';
+import { THEORY_QUESTIONS } from '../data/theory_bank.js';
 import { getState, setPref, subscribe } from './storage.js';
 import { searchGlobal } from './search.js';
 import { renderOverview } from './views/overview.js';
+import { renderTheoryBankView } from './views/theory_bank.js';
 import { renderDayView } from './views/day.js';
 import { renderPracticeWorkspace } from './views/practice_pane.js';
 import { practiceTabsBarHtml } from './views/practice_nav.js';
@@ -18,6 +20,7 @@ import { renderReviewView } from './views/review.js';
 const mainEl = document.getElementById('main-content');
 const topbarTitleEl = document.getElementById('topbar-title');
 const sidebarDaysEl = document.getElementById('sidebar-days-list');
+const sidebarTheoryBadge = document.getElementById('sidebar-theory-badge');
 const sidebarReviewBadge = document.getElementById('sidebar-review-badge');
 const sidebarToggleBtn = document.getElementById('sidebar-toggle');
 const sidebarCloseMobileBtn = document.getElementById('sidebar-close-mobile');
@@ -98,6 +101,14 @@ function renderSidebarDays() {
     sidebarReviewBadge.className = 'nav-badge is-warn';
   } else {
     sidebarReviewBadge.hidden = true;
+  }
+
+  if (sidebarTheoryBadge) {
+    const masteredCount = THEORY_QUESTIONS.filter((q) => Boolean(state.theoryMastered?.[q.id])).length;
+    const totalTheory = THEORY_QUESTIONS.length;
+    sidebarTheoryBadge.textContent = `${masteredCount}/${totalTheory}`;
+    sidebarTheoryBadge.className = `nav-badge ${masteredCount === totalTheory ? 'is-done' : masteredCount > 0 ? 'is-progress' : ''}`;
+    sidebarTheoryBadge.title = `Học lý thuyết: đã thuộc ${masteredCount}/${totalTheory} câu`;
   }
 }
 
@@ -286,6 +297,15 @@ function route() {
       onGenerateRandom: generateRandomOpenEssay
     });
     window.scrollTo({ top: 0, behavior: 'instant' });
+    return;
+  }
+
+  if (path === '/theory') {
+    mainEl.classList.toggle('wide-layout', false);
+    topbarTitleEl.textContent = 'Học lý thuyết';
+    highlightNav('theory-bank');
+    renderTheoryBankView(mainEl, params.get('q'));
+    if (!params.get('q')) window.scrollTo({ top: 0, behavior: 'instant' });
     return;
   }
 

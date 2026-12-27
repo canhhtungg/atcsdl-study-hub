@@ -2268,3 +2268,289 @@ body.sidebar-collapsed .main-column {
   font-family: var(--font-mono);
   font-weight: 600;
 }
+
+
+/* ==========================================================================
+   Học lý thuyết — Accordion Theory Bank
+   ========================================================================== */
+
+.tb-progress-wrap {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.tb-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tb-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.tb-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tb-search-box {
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  transition: border-color var(--transition-fast);
+}
+
+.tb-search-box:focus-within {
+  border-color: var(--accent);
+}
+
+.tb-search-box input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13.5px;
+}
+
+.tb-chapter-select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tb-expand-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.tb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tb-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tb-group-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 4px;
+}
+
+.tb-group-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.tb-group-desc {
+  margin: 2px 0 0;
+  font-size: 12.8px;
+  color: var(--text-secondary);
+}
+
+.tb-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tb-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.tb-card:hover {
+  border-color: var(--border-strong);
+}
+
+.tb-card.is-open {
+  border-color: var(--accent);
+}
+
+.tb-card.is-mastered:not(.is-open) {
+  border-color: var(--success-soft);
+}
+
+.tb-trigger {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.tb-trigger:hover {
+  background: var(--bg-surface-2);
+}
+
+.tb-trigger-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.tb-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.tb-index {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  margin-right: 2px;
+}
+
+.tb-question {
+  font-size: 14.8px;
+  font-weight: 600;
+  line-height: 1.48;
+  color: var(--text-primary);
+}
+
+.tb-trigger-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.tb-chevron {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  background: var(--bg-surface-2);
+  transition: transform var(--transition-base), background var(--transition-fast), color var(--transition-fast);
+}
+
+.tb-card.is-open .tb-chevron {
+  transform: rotate(180deg);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tb-body {
+  padding: 0 18px 16px;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.tb-hook {
+  margin: 14px 0 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tb-hook strong {
+  color: var(--accent);
+}
+
+.tb-answer {
+  font-size: 14.2px;
+  line-height: 1.65;
+  color: var(--text-primary);
+}
+
+.tb-answer h5 {
+  margin: 14px 0 6px;
+  font-size: 14.2px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: -0.01em;
+}
+
+.tb-answer h5:first-child {
+  margin-top: 4px;
+}
+
+.tb-answer p {
+  margin: 0 0 8px;
+}
+
+.tb-answer ul,
+.tb-answer ol {
+  margin: 4px 0 10px;
+  padding-left: 20px;
+}
+
+.tb-answer li {
+  margin-bottom: 5px;
+}
+
+.tb-answer .table-wrap {
+  margin: 8px 0 12px;
+}
+
+.tb-answer pre {
+  margin: 8px 0 12px;
+  font-size: 12.6px;
+}
+
+.tb-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+}

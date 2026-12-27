@@ -1,4 +1,5 @@
 import { DAYS } from '../data/days/index.js';
+import { THEORY_QUESTIONS } from '../data/theory_bank.js';
 import { EXAMS } from '../data/exams.js';
 import { CHEATSHEET_SECTIONS } from '../data/reference.js';
 import { normalizeText } from './essay_grader.js';
@@ -59,6 +60,17 @@ function buildIndex() {
         haystack: normalizeText(`${l.title} ${plain} ${l.sampleAnswer}`)
       });
     }
+  }
+
+  for (const q of THEORY_QUESTIONS) {
+    const plain = stripHtml(q.answerHtml);
+    items.push({
+      kind: 'Học lý thuyết',
+      title: `${q.code} · ${q.question}`,
+      subtitle: `${q.chapter}${q.exams.length ? ` · ${q.exams[0]}` : ''} · ${q.memoryHook}`,
+      href: `#/theory?q=${q.id}`,
+      haystack: normalizeText(`${q.code} ${q.chapter} ${q.exams.join(' ')} ${q.question} ${q.memoryHook} ${plain}`)
+    });
   }
 
   for (const ex of EXAMS) {
