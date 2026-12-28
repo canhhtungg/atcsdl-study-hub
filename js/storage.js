@@ -8,6 +8,7 @@ const DEFAULT_STATE = {
   splitRatio: 46,
   editorHeight: 420,
   editorFontSize: 14,
+  theorySort: 'default', // 'default' | 'chapter-asc' | 'chapter-desc'
   quizAnswers: {},      // { [questionId]: selectedOptionIndex }
   oralStatus: {},       // { [oralId]: 'solid' | 'review' }
   labDrafts: {},        // { [labId]: string }
@@ -150,7 +151,8 @@ export function resetAllProgress() {
     sidebarCollapsed: state.sidebarCollapsed,
     splitRatio: state.splitRatio,
     editorHeight: state.editorHeight,
-    editorFontSize: state.editorFontSize
+    editorFontSize: state.editorFontSize,
+    theorySort: state.theorySort
   };
   persist();
 }

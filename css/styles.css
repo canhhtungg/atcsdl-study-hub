@@ -2345,6 +2345,12 @@ body.sidebar-collapsed .main-column {
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+
+.tb-chapter-select:focus {
+  outline: none;
+  border-color: var(--accent);
 }
 
 .tb-expand-btns {

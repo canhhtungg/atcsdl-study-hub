@@ -1,12 +1,47 @@
 import { PRIORITY_GROUPS, THEORY_QUESTIONS } from '../../data/theory_bank.js';
-import { getState, toggleTheoryMastered } from '../storage.js';
+import { getState, setPref, toggleTheoryMastered } from '../storage.js';
 import { normalizeText } from '../essay_grader.js';
 
 const CHAPTERS = ['all', 'Chương 1', 'Chương 2', 'Chương 3', 'Chương 4', 'Chương 5', 'Chương 6', 'Dự phòng'];
 
+const SORT_OPTIONS = [
+  { value: 'default', label: 'Sắp xếp: Mặc định (Ưu tiên)' },
+  { value: 'chapter-asc', label: 'Sắp xếp: Chương tăng dần (1 → 6)' },
+  { value: 'chapter-desc', label: 'Sắp xếp: Chương giảm dần (6 → 1)' }
+];
+
+const VALID_SORTS = new Set(SORT_OPTIONS.map((o) => o.value));
+
+function getChapterRank(chapter) {
+  const match = String(chapter || '').match(/(\d+)/);
+  return match ? Number(match[1]) : null;
+}
+
+export function sortTheoryQuestions(questions, sortMode = 'default', indexMap = null) {
+  if (sortMode !== 'chapter-asc' && sortMode !== 'chapter-desc') {
+    return questions;
+  }
+  const dir = sortMode === 'chapter-desc' ? -1 : 1;
+  return [...questions].sort((a, b) => {
+    const rankA = getChapterRank(a.chapter);
+    const rankB = getChapterRank(b.chapter);
+    if (rankA !== rankB) {
+      if (rankA === null) return 1;
+      if (rankB === null) return -1;
+      return (rankA - rankB) * dir;
+    }
+    if (indexMap) {
+      return (indexMap.get(a.id) ?? 0) - (indexMap.get(b.id) ?? 0);
+    }
+    return 0;
+  });
+}
+
 export function renderTheoryBankView(container, initialQuestionId = null) {
   let activeFilter = 'all'; // 'all' | 'top' | 'star' | 'at21' | 'unmastered' | 'backup'
   let activeChapter = 'all';
+  const savedSort = getState().theorySort;
+  let activeSort = VALID_SORTS.has(savedSort) ? savedSort : 'default';
   let searchQuery = '';
   const openIds = new Set(initialQuestionId ? [initialQuestionId] : []);
 
@@ -132,7 +167,11 @@ export function renderTheoryBankView(container, initialQuestionId = null) {
 
     if (showGroupHeaders) {
       listEl.innerHTML = PRIORITY_GROUPS.map((grp) => {
-        const items = filtered.filter((q) => q.priority === grp.id);
+        const items = sortTheoryQuestions(
+          filtered.filter((q) => q.priority === grp.id),
+          activeSort,
+          indexMap
+        );
         if (items.length === 0) return '';
         return `
           <section class="tb-group">
@@ -150,9 +189,10 @@ export function renderTheoryBankView(container, initialQuestionId = null) {
         `;
       }).join('');
     } else {
+      const sortedFiltered = sortTheoryQuestions(filtered, activeSort, indexMap);
       listEl.innerHTML = `
         <div class="tb-cards">
-          ${filtered.map((q) => renderCardHtml(q, indexMap.get(q.id), Boolean(masteredMap[q.id]), openIds.has(q.id))).join('')}
+          ${sortedFiltered.map((q) => renderCardHtml(q, indexMap.get(q.id), Boolean(masteredMap[q.id]), openIds.has(q.id))).join('')}
         </div>
       `;
     }
@@ -247,6 +287,9 @@ export function renderTheoryBankView(container, initialQuestionId = null) {
         <select id="tb-chapter-select" class="tb-chapter-select" aria-label="Lọc theo chương">
           ${CHAPTERS.map((ch) => `<option value="${ch}">${ch === 'all' ? 'Tất cả chương' : ch}</option>`).join('')}
         </select>
+        <select id="tb-sort-select" class="tb-chapter-select tb-sort-select" aria-label="Sắp xếp câu hỏi trong từng nhóm">
+          ${SORT_OPTIONS.map((opt) => `<option value="${opt.value}" ${opt.value === activeSort ? 'selected' : ''}>${opt.label}</option>`).join('')}
+        </select>
         <div class="tb-expand-btns">
           <button type="button" class="btn-secondary-sm" id="tb-expand-all">Mở tất cả</button>
           <button type="button" class="btn-secondary-sm" id="tb-collapse-all">Thu gọn</button>
@@ -267,6 +310,13 @@ export function renderTheoryBankView(container, initialQuestionId = null) {
 
   container.querySelector('#tb-chapter-select').addEventListener('change', (e) => {
     activeChapter = e.target.value;
+    renderList();
+  });
+
+  container.querySelector('#tb-sort-select').addEventListener('change', (e) => {
+    const nextSort = e.target.value;
+    activeSort = VALID_SORTS.has(nextSort) ? nextSort : 'default';
+    setPref('theorySort', activeSort);
     renderList();
   });
 
